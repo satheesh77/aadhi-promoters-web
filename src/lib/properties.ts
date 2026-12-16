@@ -1,4 +1,5 @@
 import type { Prisma, Property } from "@prisma/client";
+import { ensureDatabaseReady } from "@/lib/ensure-db";
 import { prisma } from "@/lib/prisma";
 import type {
   PropertyDTO,
@@ -116,6 +117,7 @@ export function serializeProperty(property: Property): PropertyDTO {
 export async function getProperties(
   filters: PropertyFilterParams = {}
 ): Promise<PropertyDTO[]> {
+  await ensureDatabaseReady();
   const where: Prisma.PropertyWhereInput = {};
 
   if (filters.propertyType && filters.propertyType !== "All") {
@@ -152,6 +154,7 @@ export async function getProperties(
 }
 
 export async function getPropertyById(idOrSlug: string): Promise<PropertyDTO | null> {
+  await ensureDatabaseReady();
   const row = await prisma.property.findFirst({
     where: {
       OR: [{ id: idOrSlug }, { slug: idOrSlug }],

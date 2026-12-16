@@ -1,5 +1,6 @@
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
+import { ensureDatabaseReady } from "@/lib/ensure-db";
 import { prisma } from "@/lib/prisma";
 
 export const ADMIN_SESSION_COOKIE = "aadhi_admin_session";
@@ -120,6 +121,7 @@ export async function clearAdminSessionCookie() {
 }
 
 export async function getCurrentAdmin(): Promise<AdminUserDTO | null> {
+  await ensureDatabaseReady();
   const cookieStore = await cookies();
   const token = cookieStore.get(ADMIN_SESSION_COOKIE)?.value;
   if (!token) return null;

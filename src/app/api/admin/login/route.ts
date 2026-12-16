@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { setAdminSessionCookie, verifyPassword } from "@/lib/admin-auth";
+import { ensureDatabaseReady } from "@/lib/ensure-db";
 import { prisma } from "@/lib/prisma";
 
 export async function POST(request: NextRequest) {
   try {
+    await ensureDatabaseReady();
     const body = await request.json();
     const email =
       typeof body.email === "string" ? body.email.trim().toLowerCase() : "";

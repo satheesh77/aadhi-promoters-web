@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { hashPassword, setAdminSessionCookie } from "@/lib/admin-auth";
+import { ensureDatabaseReady } from "@/lib/ensure-db";
 import { prisma } from "@/lib/prisma";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(request: NextRequest) {
   try {
+    await ensureDatabaseReady();
     // Enforce Single-Admin policy: once an admin exists, public registration is permanently locked
     const adminCount = await prisma.adminUser.count();
     if (adminCount > 0) {

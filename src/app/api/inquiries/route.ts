@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { InquiryStatus } from "@prisma/client";
 import { getCurrentAdmin } from "@/lib/admin-auth";
+import { ensureDatabaseReady } from "@/lib/ensure-db";
 import { prisma } from "@/lib/prisma";
 
 const VALID_STATUSES = new Set<string>(["New", "Contacted", "Scheduled"]);
@@ -37,6 +38,7 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
+    await ensureDatabaseReady();
     const body = await request.json();
 
     const name = typeof body.name === "string" ? body.name.trim() : "";

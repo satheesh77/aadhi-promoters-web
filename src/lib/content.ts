@@ -1,4 +1,5 @@
 import type { BlogPost, CustomerReviewVideo } from "@prisma/client";
+import { ensureDatabaseReady } from "@/lib/ensure-db";
 import { prisma } from "@/lib/prisma";
 import { parseFaqs } from "@/lib/properties";
 import type { BlogPostDTO, CustomerReviewVideoDTO } from "@/types/content";
@@ -122,6 +123,7 @@ export async function getCustomerReviewVideos(): Promise<
   CustomerReviewVideoDTO[]
 > {
   try {
+    await ensureDatabaseReady();
     const rows = await prisma.customerReviewVideo.findMany({
       orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
     });
@@ -132,6 +134,7 @@ export async function getCustomerReviewVideos(): Promise<
 }
 
 export async function ensureInitialBlogs() {
+  await ensureDatabaseReady();
   const count = await prisma.blogPost.count();
   if (count > 0) return;
 
