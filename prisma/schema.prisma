@@ -1,0 +1,134 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum PropertyType {
+  Sale
+  Villa
+}
+
+enum PropertyStatus {
+  Available
+  Sold
+}
+
+model Property {
+  id                String         @id @default(cuid())
+  slug              String?        @unique
+  title             String
+  h1Heading         String         @default("")
+  h2Heading         String         @default("")
+  seoTitle          String         @default("")
+  seoDescription    String         @default("")
+  seoKeywords       String         @default("")
+  category          String         @default("Residential")
+  price             Int
+  location          String
+  bedrooms          Int
+  bathrooms         Float
+  areaSqFt          Int
+  propertyType      PropertyType
+  status            PropertyStatus @default(Available)
+  featured          Boolean        @default(false)
+  images            Json
+  description       String
+  specifications    Json           @default("[]")
+  requirements      Json           @default("[]")
+  googleRating      Float          @default(4.9)
+  googleReviewCount Int            @default(0)
+  googleReviews     Json           @default("[]")
+  videoUrls         Json           @default("[]")
+  faqs              Json           @default("[]")
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@index([propertyType, status])
+  @@index([featured])
+}
+
+enum InquiryStatus {
+  New
+  Contacted
+  Scheduled
+}
+
+model Inquiry {
+  id         String        @id @default(cuid())
+  name       String
+  email      String
+  phone      String
+  interest   String
+  message    String
+  propertyId String?
+  status     InquiryStatus @default(New)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("Admin")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model SiteSettings {
+  id               String   @id @default("default")
+  siteTitle        String   @default("Aadhi Promoters | Trusted Homes, Villas & Approved Plots")
+  siteDescription  String   @default("Explore DTCP & RERA approved residential plots, villas, homes, commercial spaces, and agricultural land with Aadhi Promoters.")
+  seoKeywords      String   @default("Aadhi Promoters, Coimbatore real estate, DTCP approved plots, RERA villas")
+  homeBadge        String   @default("Aadhi Promoters · DTCP & RERA Approved")
+  homeH1           String   @default("Villas & Approved Plots Built on Trust")
+  homeH2           String   @default("Finding your dream home or investment plot should feel transparent and reassuring. Explore curated residential, commercial, and estate opportunities backed by verified documentation.")
+  homeCtaLabel     String   @default("Explore Properties")
+  googleRating     String   @default("4.9")
+  googleReviewNote String   @default("Verified Client Reviews")
+  happyClients     String   @default("1000+")
+  happyClientsNote String   @default("Trusted Since 2021")
+  updatedAt        DateTime @updatedAt
+}
+
+model CustomerReviewVideo {
+  id              String   @id @default(cuid())
+  title           String
+  customerName    String
+  projectLocation String   @default("")
+  youtubeUrl      String
+  featured        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model BlogPost {
+  id             String   @id @default(cuid())
+  slug           String   @unique
+  title          String
+  h1Heading      String   @default("")
+  h2Heading      String   @default("")
+  seoTitle       String   @default("")
+  seoDescription String   @default("")
+  seoKeywords    String   @default("")
+  category       String   @default("Plots & Land")
+  excerpt        String
+  content        String
+  coverImage     String   @default("")
+  youtubeUrl     String   @default("")
+  readTime       String   @default("5 min read")
+  published      Boolean  @default(true)
+  faqs           Json     @default("[]")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([published, category])
+}

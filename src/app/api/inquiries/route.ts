@@ -1,0 +1,95 @@
+import { NextRequest, NextResponse } from "next/server";
+import { InquiryStatus } from "@prisma/client";
+import { getCurrentAdmin } from "@/lib/admin-auth";
+import { prisma } from "@/lib/prisma";
+
+const VALID_STATUSES = new Set<string>(["New", "Contacted", "Scheduled"]);
+
+export async function GET() {
+  try {
+    const admin = await getCurrentAdmin();
+    if (!admin) {
+      return NextResponse.json(
+        { error: "Admin authentication required." },
+        { status: 401 }
+      );
+    }
+
+    const rows = await prisma.inquiry.findMany({
+      orderBy: { createdAt: "desc" },
+    });
+
+    const data = rows.map((row) => ({
+      ...row,
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+    }));
+
+    return NextResponse.json({ data, count: data.length });
+  } catch (error) {
+    console.error("GET /api/inquiries error:", error);
+    return NextResponse.json(
+      { error: "Failed to load inquiries." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+
+    const name = typeof body.name === "string" ? body.name.trim() : "";
+    const email = typeof body.email === "string" ? body.email.trim() : "";
+    const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+    const interest =
+      typeof body.interest === "string" && body.interest.trim().length > 0
+        ? body.interest.trim()
+        : "General Inquiry";
+    const message = typeof body.message === "string" ? body.message.trim() : "";
+    const propertyId =
+      typeof body.propertyId === "string" && body.propertyId.trim().length > 0
+        ? body.propertyId.trim()
+        : null;
+    const status =
+      typeof body.status === "string" && VALID_STATUSES.has(body.status)
+        ? (body.status as InquiryStatus)
+        : InquiryStatus.New;
+
+    if (!name || !phone || !message) {
+      return NextResponse.json(
+        { error: "Name, phone number, and message are required." },
+        { status: 400 }
+      );
+    }
+
+    const created = await prisma.inquiry.create({
+      data: {
+        name,
+        email: email || "not-provided@aadhipromotors.com",
+        phone,
+        interest,
+        message,
+        propertyId,
+        status,
+      },
+    });
+
+    return NextResponse.json(
+      {
+        data: {
+          ...created,
+          createdAt: created.createdAt.toISOString(),
+          updatedAt: created.updatedAt.toISOString(),
+        },
+      },
+      { status: 201 }
+    );
+  } catch (error) {
+    console.error("POST /api/inquiries error:", error);
+    return NextResponse.json(
+      { error: "Failed to submit inquiry." },
+      { status: 500 }
+    );
+  }
+}
