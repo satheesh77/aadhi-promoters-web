@@ -20,23 +20,23 @@ export const DEFAULT_SITE_SETTINGS: Omit<SiteSettingsDTO, "updatedAt"> = {
 };
 
 export async function getSiteSettings(): Promise<SiteSettingsDTO> {
-  const existing = await prisma.siteSettings.findUnique({
-    where: { id: "default" },
-  });
+  try {
+    const existing = await prisma.siteSettings.findUnique({
+      where: { id: "default" },
+    });
 
-  if (existing) {
-    return {
-      ...existing,
-      updatedAt: existing.updatedAt.toISOString(),
-    };
+    if (existing) {
+      return {
+        ...existing,
+        updatedAt: existing.updatedAt.toISOString(),
+      };
+    }
+  } catch {
+    // Return defaults safely if database is not yet initialized during build
   }
 
-  const created = await prisma.siteSettings.create({
-    data: { id: "default" },
-  });
-
   return {
-    ...created,
-    updatedAt: created.updatedAt.toISOString(),
+    ...DEFAULT_SITE_SETTINGS,
+    updatedAt: new Date(0).toISOString(),
   };
 }

@@ -170,6 +170,12 @@ async function main() {
     });
   }
 
+  await prisma.siteSettings.upsert({
+    where: { id: "default" },
+    update: {},
+    create: { id: "default" },
+  });
+
   const total = await prisma.property.count();
   console.log(`Seed complete. Total properties in database: ${total}`);
 }

@@ -121,10 +121,14 @@ export function serializeBlogPost(post: BlogPost): BlogPostDTO {
 export async function getCustomerReviewVideos(): Promise<
   CustomerReviewVideoDTO[]
 > {
-  const rows = await prisma.customerReviewVideo.findMany({
-    orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
-  });
-  return rows.map(serializeVideo);
+  try {
+    const rows = await prisma.customerReviewVideo.findMany({
+      orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
+    });
+    return rows.map(serializeVideo);
+  } catch {
+    return [];
+  }
 }
 
 export async function ensureInitialBlogs() {
