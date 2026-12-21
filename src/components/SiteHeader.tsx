@@ -360,11 +360,21 @@ export function SiteHeader({ projects = [] }: { projects?: HeaderProjectItem[] }
               })}
             </nav>
 
-            {/* Right Action Buttons: Admin Portal + Enquire Now CTA */}
-            <div className="hidden items-center gap-2.5 lg:flex">
+            {/* Right Action Buttons: Call Office + Admin Portal + Enquire Now CTA */}
+            <div className="hidden items-center gap-2 lg:flex">
+              <a
+                href={`tel:${BRAND_CONTACT.phone.replace(/\s+/g, "")}`}
+                aria-label={`Call office at ${BRAND_CONTACT.phone}`}
+                title={`Call Office: ${BRAND_CONTACT.phone}`}
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 transition-colors hover:border-emerald-300 hover:bg-emerald-100"
+              >
+                <Phone className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                <span>{BRAND_CONTACT.phone}</span>
+              </a>
+
               <Link
                 href="/admin"
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors ${
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
                   isActive("/admin")
                     ? "border-[#0F2942] bg-[#0F2942] text-white"
                     : "border-slate-200 bg-slate-50 text-[#0F2942] hover:border-[#0F2942]/30 hover:bg-slate-100"
@@ -377,7 +387,7 @@ export function SiteHeader({ projects = [] }: { projects?: HeaderProjectItem[] }
               <button
                 type="button"
                 onClick={() => setEnquireOpen(true)}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#086FB3] px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-[#086FB3]/20 transition-all hover:bg-[#065A93] active:scale-[0.99]"
+                className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-[#086FB3] px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-[#086FB3]/20 transition-all hover:bg-[#065A93] active:scale-[0.99]"
               >
                 Enquire Now
               </button>
@@ -385,6 +395,16 @@ export function SiteHeader({ projects = [] }: { projects?: HeaderProjectItem[] }
 
             {/* Mobile Controls */}
             <div className="flex items-center gap-2 lg:hidden">
+              <a
+                href={`tel:${BRAND_CONTACT.phone.replace(/\s+/g, "")}`}
+                aria-label={`Call office at ${BRAND_CONTACT.phone}`}
+                title={`Call Office: ${BRAND_CONTACT.phone}`}
+                className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100"
+              >
+                <Phone className="h-3.5 w-3.5 text-emerald-600" />
+                <span className="hidden sm:inline">{BRAND_CONTACT.phone}</span>
+                <span className="sm:hidden">Call</span>
+              </a>
               <Link
                 href="/admin"
                 className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-[#0F2942]"
