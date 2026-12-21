@@ -105,12 +105,12 @@ export const BRAND_SOCIALS: SocialLink[] = [
   {
     id: "instagram",
     label: "Instagram",
-    href: "https://www.instagram.com/aadhipromotors",
+    href: "https://www.instagram.com/aadhipromoter/",
   },
   {
     id: "facebook",
     label: "Facebook",
-    href: "https://www.facebook.com/aadhipromotors",
+    href: "https://www.facebook.com/p/AADHI-Promoters-Coimbatore-61569281502365",
   },
   {
     id: "youtube",
