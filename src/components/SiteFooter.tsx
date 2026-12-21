@@ -122,7 +122,7 @@ export function SiteFooter() {
       <div className="border-t border-white/10 bg-[#0A1D30]">
         <div className="mx-auto flex max-w-7xl items-center justify-center px-4 py-4 text-center text-xs text-slate-400 sm:px-6 lg:px-8">
           <p>
-            &copy; {new Date().getFullYear()} Aadhi Promotors. Optimized Brand UI &amp; Portfolio Platform.
+            &copy; {new Date().getFullYear()} Aadhi Promotors. All rights reserved.
           </p>
         </div>
       </div>
