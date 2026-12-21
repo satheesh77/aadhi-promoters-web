@@ -493,14 +493,6 @@ export default async function PropertyDetailPage({
               >
                 Schedule a Site Visit
               </Link>
-              <a
-                href={`/api/properties/${property.id}`}
-                target="_blank"
-                rel="noreferrer"
-                className="flex w-full items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-[#0F2942] transition-colors hover:bg-slate-100"
-              >
-                Inspect JSON Record
-              </a>
             </div>
           </div>
         </aside>
