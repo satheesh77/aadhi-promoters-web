@@ -51,8 +51,29 @@ export default async function HomePage() {
               {settings.homeBadge}
             </div>
 
-            <h1 className="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[42px] lg:leading-[1.15]">
-              {settings.homeH1}
+            <h1 className="mt-4 whitespace-pre-line text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[36px] xl:text-[40px] lg:leading-[1.18]">
+              {settings.homeH1.trim() ===
+              "Villas & Approved Plots Built on Trust" ? (
+                <>
+                  <span className="lg:whitespace-nowrap">
+                    Villas &amp; Approved Plots Built
+                  </span>
+                  <span className="block">on Trust</span>
+                </>
+              ) : (
+                settings.homeH1
+                  .split(/<br\s*\/?>|\r?\n/i)
+                  .map((line, idx) => (
+                    <span
+                      key={idx}
+                      className={
+                        idx === 0 ? "block lg:whitespace-nowrap" : "block"
+                      }
+                    >
+                      {line.trim()}
+                    </span>
+                  ))
+              )}
             </h1>
 
             <h2 className="mt-4 max-w-xl text-base font-normal leading-relaxed text-slate-200">

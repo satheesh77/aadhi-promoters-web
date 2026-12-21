@@ -66,7 +66,8 @@ const SCHEMA_STATEMENTS = [
     "siteDescription" TEXT NOT NULL DEFAULT 'Explore DTCP & RERA approved residential plots, villas, homes, commercial spaces, and agricultural land with Aadhi Promoters.',
     "seoKeywords" TEXT NOT NULL DEFAULT 'Aadhi Promoters, Coimbatore real estate, DTCP approved plots, RERA villas',
     "homeBadge" TEXT NOT NULL DEFAULT 'Aadhi Promoters · DTCP & RERA Approved',
-    "homeH1" TEXT NOT NULL DEFAULT 'Villas & Approved Plots Built on Trust',
+    "homeH1" TEXT NOT NULL DEFAULT 'Villas & Approved Plots Built
+on Trust',
     "homeH2" TEXT NOT NULL DEFAULT 'Finding your dream home or investment plot should feel transparent and reassuring. Explore curated residential, commercial, and estate opportunities backed by verified documentation.',
     "homeCtaLabel" TEXT NOT NULL DEFAULT 'Explore Properties',
     "googleRating" TEXT NOT NULL DEFAULT '4.9',

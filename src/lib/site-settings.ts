@@ -9,7 +9,7 @@ export const DEFAULT_SITE_SETTINGS: Omit<SiteSettingsDTO, "updatedAt"> = {
   seoKeywords:
     "Aadhi Promoters, Coimbatore real estate, DTCP approved plots, RERA villas",
   homeBadge: "Aadhi Promoters · DTCP & RERA Approved",
-  homeH1: "Villas & Approved Plots Built on Trust",
+  homeH1: "Villas & Approved Plots Built\non Trust",
   homeH2:
     "Finding your dream home or investment plot should feel transparent and reassuring. Explore curated residential, commercial, and estate opportunities backed by verified documentation.",
   homeCtaLabel: "Explore Properties",

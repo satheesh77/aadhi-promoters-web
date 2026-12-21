@@ -971,10 +971,10 @@ export function AdminDashboard({
 
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                Home Page Hero H1 Heading
+                Home Page Hero H1 Heading (Press Enter for a new line)
               </label>
-              <input
-                type="text"
+              <textarea
+                rows={2}
                 required
                 value={siteForm.homeH1}
                 onChange={(e) =>
