@@ -50,6 +50,7 @@ import {
   isPlotOrLandProject,
 } from "@/lib/format";
 import type { BlogPostDTO, CustomerReviewVideoDTO } from "@/types/content";
+import type { EmailConfigPublicDTO } from "@/lib/mailer";
 import type { InquiryDTO, InquiryStatus } from "@/types/inquiry";
 import type {
   PropertyDTO,
@@ -75,6 +76,7 @@ interface AdminDashboardProps {
   currentAdmin: AdminUserDTO;
   isPrimary: boolean;
   initialUsers: AdminUserDTO[];
+  initialEmailConfig: EmailConfigPublicDTO;
   initialProperties: PropertyDTO[];
   initialInquiries: InquiryDTO[];
   initialSiteSettings: SiteSettingsDTO;
@@ -162,6 +164,7 @@ export function AdminDashboard({
   currentAdmin,
   isPrimary,
   initialUsers,
+  initialEmailConfig,
   initialProperties,
   initialInquiries,
   initialSiteSettings,
@@ -215,6 +218,22 @@ export function AdminDashboard({
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [savingAccount, setSavingAccount] = useState(false);
   const [accountNotice, setAccountNotice] = useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
+
+  // Enquiry Email Settings state (Main Owner only)
+  const [enquiryToEmail, setEnquiryToEmail] = useState(
+    initialEmailConfig.enquiryToEmail
+  );
+  const [smtpUser, setSmtpUser] = useState(initialEmailConfig.smtpUser);
+  const [smtpPassInput, setSmtpPassInput] = useState("");
+  const [hasSmtpPass, setHasSmtpPass] = useState(
+    initialEmailConfig.hasSmtpPass
+  );
+  const [savingEmailConfig, setSavingEmailConfig] = useState(false);
+  const [testingEmail, setTestingEmail] = useState(false);
+  const [emailConfigNotice, setEmailConfigNotice] = useState<{
     type: "ok" | "err";
     text: string;
   } | null>(null);
@@ -644,6 +663,65 @@ export function AdminDashboard({
       });
     } finally {
       setRemovingUserId(null);
+    }
+  };
+
+  const handleSaveEmailConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingEmailConfig(true);
+    setEmailConfigNotice(null);
+    try {
+      const res = await fetch("/api/admin/email-settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          enquiryToEmail,
+          smtpUser,
+          smtpPass: smtpPassInput,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Failed to save email settings.");
+      }
+      setHasSmtpPass(Boolean(json.data?.hasSmtpPass));
+      setSmtpPassInput("");
+      setEmailConfigNotice({
+        type: "ok",
+        text: "Enquiry email settings saved. Click Send Test Email to verify.",
+      });
+    } catch (err) {
+      setEmailConfigNotice({
+        type: "err",
+        text: err instanceof Error ? err.message : "Failed to save settings.",
+      });
+    } finally {
+      setSavingEmailConfig(false);
+    }
+  };
+
+  const handleSendTestEmail = async () => {
+    setTestingEmail(true);
+    setEmailConfigNotice(null);
+    try {
+      const res = await fetch("/api/admin/email-settings", {
+        method: "POST",
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Test email failed.");
+      }
+      setEmailConfigNotice({
+        type: "ok",
+        text: `Test email sent to ${enquiryToEmail}. Check your inbox!`,
+      });
+    } catch (err) {
+      setEmailConfigNotice({
+        type: "err",
+        text: err instanceof Error ? err.message : "Test email failed.",
+      });
+    } finally {
+      setTestingEmail(false);
     }
   };
 
@@ -1657,6 +1735,112 @@ export function AdminDashboard({
               {savingAccount ? "Updating..." : "Update Credentials"}
             </button>
           </form>
+
+          {isPrimary && (
+            <form
+              onSubmit={handleSaveEmailConfig}
+              className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8 lg:col-span-12"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="flex items-center gap-2 text-lg font-bold text-[#0F2942]">
+                    <Mail className="h-5 w-5 text-[#086FB3]" />
+                    Enquiry Email Delivery (Gmail SMTP)
+                  </h2>
+                  <p className="mt-1 text-xs text-slate-500">
+                    All Contact &amp; Enquire Now form submissions are sent to{" "}
+                    <strong>{enquiryToEmail}</strong>. Generate a 16-letter
+                    Google App Password from{" "}
+                    <code>myaccount.google.com/apppasswords</code> and paste it
+                    below.
+                  </p>
+                </div>
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                    hasSmtpPass
+                      ? "bg-emerald-100 text-emerald-800"
+                      : "bg-amber-100 text-amber-900"
+                  }`}
+                >
+                  {hasSmtpPass
+                    ? "App Password Saved"
+                    : "App Password Required"}
+                </span>
+              </div>
+
+              {emailConfigNotice && (
+                <div
+                  className={`rounded-xl border px-4 py-3 text-xs font-semibold ${
+                    emailConfigNotice.type === "ok"
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                      : "border-rose-200 bg-rose-50 text-[#C9342B]"
+                  }`}
+                >
+                  {emailConfigNotice.text}
+                </div>
+              )}
+
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                    Receive Enquiries At *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={enquiryToEmail}
+                    onChange={(e) => setEnquiryToEmail(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-[#086FB3] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                    Gmail Sender Address *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={smtpUser}
+                    onChange={(e) => setSmtpUser(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-[#086FB3] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                    Google App Password {hasSmtpPass ? "(Saved — paste to update)" : "*"}
+                  </label>
+                  <input
+                    type="password"
+                    required={!hasSmtpPass}
+                    value={smtpPassInput}
+                    onChange={(e) => setSmtpPassInput(e.target.value)}
+                    placeholder="16-letter App Password"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-[#086FB3] focus:bg-white focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="submit"
+                  disabled={savingEmailConfig}
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#086FB3] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#065A93] disabled:opacity-60"
+                >
+                  <Save className="h-4 w-4" />
+                  {savingEmailConfig ? "Saving..." : "Save Email Settings"}
+                </button>
+                <button
+                  type="button"
+                  disabled={testingEmail}
+                  onClick={handleSendTestEmail}
+                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-[#0F2942] hover:bg-slate-100 disabled:opacity-60"
+                >
+                  <Mail className="h-4 w-4 text-[#086FB3]" />
+                  {testingEmail ? "Sending Test..." : "Send Test Email"}
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       )}
 

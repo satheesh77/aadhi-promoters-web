@@ -136,3 +136,13 @@ model BlogPost {
 
   @@index([published, category])
 }
+
+model EmailConfig {
+  id             String   @id @default("default")
+  enquiryToEmail String   @default("aadhipromoter@gmail.com")
+  smtpHost       String   @default("smtp.gmail.com")
+  smtpPort       Int      @default(465)
+  smtpUser       String   @default("aadhipromoter@gmail.com")
+  smtpPass       String   @default("")
+  updatedAt      DateTime @updatedAt
+}

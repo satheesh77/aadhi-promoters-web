@@ -4,6 +4,7 @@ import { AdminAuthGate } from "@/components/AdminAuthGate";
 import { AdminDashboard } from "@/components/AdminDashboard";
 import { getCurrentAdmin, isPrimaryAdmin } from "@/lib/admin-auth";
 import { getBlogPosts, getCustomerReviewVideos } from "@/lib/content";
+import { getPublicEmailConfig } from "@/lib/mailer";
 import { prisma } from "@/lib/prisma";
 import { getProperties } from "@/lib/properties";
 import { NOINDEX_ROBOTS } from "@/lib/seo";
@@ -59,7 +60,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
 
   const isPrimary = isPrimaryAdmin(currentAdmin);
 
-  const [properties, rawInquiries, siteSettings, videos, blogs, rawUsers] =
+  const [properties, rawInquiries, siteSettings, videos, blogs, rawUsers, emailConfig] =
     await Promise.all([
       getProperties(),
       isPrimary
@@ -82,6 +83,15 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
             },
           })
         : Promise.resolve([]),
+      isPrimary
+        ? getPublicEmailConfig()
+        : Promise.resolve({
+            enquiryToEmail: "",
+            smtpHost: "smtp.gmail.com",
+            smtpPort: 465,
+            smtpUser: "",
+            hasSmtpPass: false,
+          }),
     ]);
 
   const inquiries: InquiryDTO[] = rawInquiries.map((row) => ({
@@ -137,6 +147,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
           currentAdmin={currentAdmin}
           isPrimary={isPrimary}
           initialUsers={adminUsers}
+          initialEmailConfig={emailConfig}
           initialProperties={properties}
           initialInquiries={inquiries}
           initialSiteSettings={siteSettings}

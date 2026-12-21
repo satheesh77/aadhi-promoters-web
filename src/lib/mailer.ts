@@ -1,8 +1,17 @@
 import net from "net";
 import tls from "tls";
+import { ensureDatabaseReady } from "@/lib/ensure-db";
+import { prisma } from "@/lib/prisma";
 
-export const ENQUIRY_RECIPIENT_EMAIL =
-  process.env.ENQUIRY_TO_EMAIL?.trim() || "aadhipromoter@gmail.com";
+export const DEFAULT_ENQUIRY_EMAIL = "aadhipromoter@gmail.com";
+
+export interface EmailConfigPublicDTO {
+  enquiryToEmail: string;
+  smtpHost: string;
+  smtpPort: number;
+  smtpUser: string;
+  hasSmtpPass: boolean;
+}
 
 export interface InquiryEmailPayload {
   id: string;
@@ -20,6 +29,82 @@ export interface EmailSendResult {
   error?: string;
 }
 
+interface ResolvedSmtpConfig {
+  enquiryToEmail: string;
+  host: string;
+  port: number;
+  user: string;
+  pass: string;
+  from: string;
+}
+
+export async function getPublicEmailConfig(): Promise<EmailConfigPublicDTO> {
+  try {
+    await ensureDatabaseReady();
+    const dbRow = await prisma.emailConfig.findUnique({
+      where: { id: "default" },
+    });
+    const envPass = process.env.SMTP_PASS?.replace(/\s+/g, "") || "";
+    const dbPass = dbRow?.smtpPass?.replace(/\s+/g, "") || "";
+
+    return {
+      enquiryToEmail:
+        process.env.ENQUIRY_TO_EMAIL?.trim() ||
+        dbRow?.enquiryToEmail ||
+        DEFAULT_ENQUIRY_EMAIL,
+      smtpHost:
+        process.env.SMTP_HOST?.trim() || dbRow?.smtpHost || "smtp.gmail.com",
+      smtpPort: Number(process.env.SMTP_PORT || dbRow?.smtpPort || 465),
+      smtpUser:
+        process.env.SMTP_USER?.trim() ||
+        dbRow?.smtpUser ||
+        DEFAULT_ENQUIRY_EMAIL,
+      hasSmtpPass: Boolean(envPass || dbPass),
+    };
+  } catch {
+    return {
+      enquiryToEmail:
+        process.env.ENQUIRY_TO_EMAIL?.trim() || DEFAULT_ENQUIRY_EMAIL,
+      smtpHost: process.env.SMTP_HOST?.trim() || "smtp.gmail.com",
+      smtpPort: Number(process.env.SMTP_PORT || 465),
+      smtpUser: process.env.SMTP_USER?.trim() || DEFAULT_ENQUIRY_EMAIL,
+      hasSmtpPass: Boolean(process.env.SMTP_PASS?.trim()),
+    };
+  }
+}
+
+async function resolveSmtpConfig(): Promise<ResolvedSmtpConfig> {
+  let dbRow: Awaited<ReturnType<typeof prisma.emailConfig.findUnique>> = null;
+  try {
+    await ensureDatabaseReady();
+    dbRow = await prisma.emailConfig.findUnique({ where: { id: "default" } });
+  } catch {
+    // Ignore DB errors and fall back to env vars
+  }
+
+  const user =
+    process.env.SMTP_USER?.trim() ||
+    dbRow?.smtpUser?.trim() ||
+    DEFAULT_ENQUIRY_EMAIL;
+  const pass = (
+    process.env.SMTP_PASS?.trim() ||
+    dbRow?.smtpPass?.trim() ||
+    ""
+  ).replace(/\s+/g, "");
+  const enquiryToEmail =
+    process.env.ENQUIRY_TO_EMAIL?.trim() ||
+    dbRow?.enquiryToEmail?.trim() ||
+    DEFAULT_ENQUIRY_EMAIL;
+  const host =
+    process.env.SMTP_HOST?.trim() ||
+    dbRow?.smtpHost?.trim() ||
+    (user.toLowerCase().endsWith("@gmail.com") ? "smtp.gmail.com" : "");
+  const port = Number(process.env.SMTP_PORT || dbRow?.smtpPort || 465);
+  const from = process.env.SMTP_FROM?.trim() || user;
+
+  return { enquiryToEmail, host, port, user, pass, from };
+}
+
 function sanitizeHeaderValue(value: string): string {
   return value.replace(/[\r\n]+/g, " ").trim();
 }
@@ -34,7 +119,8 @@ function dotStuffBody(body: string): string {
 
 async function sendViaResend(
   inquiry: InquiryEmailPayload,
-  apiKey: string
+  apiKey: string,
+  recipientEmail: string
 ): Promise<EmailSendResult> {
   const fromAddress =
     process.env.EMAIL_FROM?.trim() ||
@@ -62,7 +148,7 @@ async function sendViaResend(
     },
     body: JSON.stringify({
       from: fromAddress,
-      to: [ENQUIRY_RECIPIENT_EMAIL],
+      to: [recipientEmail],
       reply_to: inquiry.email.includes("@") ? inquiry.email : undefined,
       subject,
       text,
@@ -106,7 +192,6 @@ function createSmtpSession(
       sock.on("data", (chunk: Buffer) => {
         buffer += chunk.toString("utf8");
         const lines = buffer.split("\r\n");
-        // Keep trailing incomplete line in buffer
         buffer = lines.pop() ?? "";
         for (const line of lines) {
           if (/^\d{3} /.test(line)) {
@@ -149,10 +234,7 @@ function createSmtpSession(
         socket.removeAllListeners("data");
         socket.removeAllListeners("error");
         socket.removeAllListeners("timeout");
-        const upgraded = tls.connect(
-          { socket, servername: host },
-          () => res()
-        );
+        const upgraded = tls.connect({ socket, servername: host }, () => res());
         upgraded.on("error", rej);
         socket = upgraded;
         attachListeners(socket);
@@ -173,33 +255,22 @@ function createSmtpSession(
 }
 
 async function sendViaSmtp(
-  inquiry: InquiryEmailPayload
+  inquiry: InquiryEmailPayload,
+  cfg: ResolvedSmtpConfig
 ): Promise<EmailSendResult> {
-  const user = process.env.SMTP_USER?.trim() || "";
-  const pass = process.env.SMTP_PASS?.trim() || "";
-  if (!user || !pass) {
+  if (!cfg.user || !cfg.pass) {
     return {
       sent: false,
       error:
-        "SMTP credentials (SMTP_USER / SMTP_PASS) are not configured in environment.",
+        "Gmail App Password (SMTP_PASS) is not set yet. Add it in Admin -> Users & Security -> Enquiry Email Settings.",
     };
   }
-
-  const host =
-    process.env.SMTP_HOST?.trim() ||
-    (user.toLowerCase().endsWith("@gmail.com") ? "smtp.gmail.com" : "");
-  if (!host) {
-    return {
-      sent: false,
-      error: "SMTP_HOST is not configured in environment.",
-    };
+  if (!cfg.host) {
+    return { sent: false, error: "SMTP host is not configured." };
   }
 
-  const port = Number(process.env.SMTP_PORT || 465);
-  const useStartTls = port === 587;
-  const fromEmail = process.env.SMTP_FROM?.trim() || user;
-
-  const session = await createSmtpSession(host, port, useStartTls);
+  const useStartTls = cfg.port === 587;
+  const session = await createSmtpSession(cfg.host, cfg.port, useStartTls);
   try {
     const greeting = await session.readResponse();
     if (greeting.code >= 400) {
@@ -228,25 +299,25 @@ async function sendViaSmtp(
       return { sent: false, provider: "smtp", error: authLogin.text };
     }
     const authUser = await session.sendCommand(
-      Buffer.from(user, "utf8").toString("base64")
+      Buffer.from(cfg.user, "utf8").toString("base64")
     );
     if (authUser.code !== 334) {
       return { sent: false, provider: "smtp", error: authUser.text };
     }
     const authPass = await session.sendCommand(
-      Buffer.from(pass, "utf8").toString("base64")
+      Buffer.from(cfg.pass, "utf8").toString("base64")
     );
     if (authPass.code !== 235) {
       return { sent: false, provider: "smtp", error: authPass.text };
     }
 
-    const mailFrom = await session.sendCommand(`MAIL FROM:<${fromEmail}>`);
+    const mailFrom = await session.sendCommand(`MAIL FROM:<${cfg.from}>`);
     if (mailFrom.code >= 400) {
       return { sent: false, provider: "smtp", error: mailFrom.text };
     }
 
     const rcptTo = await session.sendCommand(
-      `RCPT TO:<${ENQUIRY_RECIPIENT_EMAIL}>`
+      `RCPT TO:<${cfg.enquiryToEmail}>`
     );
     if (rcptTo.code >= 400) {
       return { sent: false, provider: "smtp", error: rcptTo.text };
@@ -263,8 +334,8 @@ async function sendViaSmtp(
     const safeReplyTo = sanitizeHeaderValue(inquiry.email);
 
     const headers = [
-      `From: "Aadhi Promoters Website" <${fromEmail}>`,
-      `To: <${ENQUIRY_RECIPIENT_EMAIL}>`,
+      `From: "Aadhi Promoters Website" <${cfg.from}>`,
+      `To: <${cfg.enquiryToEmail}>`,
       ...(safeReplyTo.includes("@") ? [`Reply-To: <${safeReplyTo}>`] : []),
       `Subject: ${safeSubject}`,
       "MIME-Version: 1.0",
@@ -302,17 +373,18 @@ async function sendViaSmtp(
 export async function sendInquiryEmail(
   inquiry: InquiryEmailPayload
 ): Promise<EmailSendResult> {
+  const cfg = await resolveSmtpConfig();
   const resendKey = process.env.RESEND_API_KEY?.trim();
   if (resendKey) {
     try {
-      return await sendViaResend(inquiry, resendKey);
+      return await sendViaResend(inquiry, resendKey, cfg.enquiryToEmail);
     } catch (err) {
       console.error("Resend email delivery error:", err);
     }
   }
 
   try {
-    return await sendViaSmtp(inquiry);
+    return await sendViaSmtp(inquiry, cfg);
   } catch (err) {
     const message = err instanceof Error ? err.message : "SMTP send failed.";
     console.error("SMTP email delivery error:", message);

@@ -112,6 +112,15 @@ on Trust',
   )`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "BlogPost_slug_key" ON "BlogPost"("slug")`,
   `CREATE INDEX IF NOT EXISTS "BlogPost_published_category_idx" ON "BlogPost"("published", "category")`,
+  `CREATE TABLE IF NOT EXISTS "EmailConfig" (
+    "id" TEXT NOT NULL PRIMARY KEY DEFAULT 'default',
+    "enquiryToEmail" TEXT NOT NULL DEFAULT 'aadhipromoter@gmail.com',
+    "smtpHost" TEXT NOT NULL DEFAULT 'smtp.gmail.com',
+    "smtpPort" INTEGER NOT NULL DEFAULT 465,
+    "smtpUser" TEXT NOT NULL DEFAULT 'aadhipromoter@gmail.com',
+    "smtpPass" TEXT NOT NULL DEFAULT '',
+    "updatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`,
 ];
 
 const STARTER_PROPERTIES = [
