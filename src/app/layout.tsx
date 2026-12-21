@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import Script from "next/script";
+import { Suspense } from "react";
 import { FloatingBrandBadge } from "@/components/FloatingBrandBadge";
 import { FloatingWhatsAppChat } from "@/components/FloatingWhatsAppChat";
+import { GoogleTagTracker } from "@/components/GoogleTagTracker";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader, type HeaderProjectItem } from "@/components/SiteHeader";
 import { SiteVideoReviewsStrip } from "@/components/SiteVideoReviewsStrip";
@@ -58,6 +61,30 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body
         className={`${poppins.className} flex min-h-full flex-col bg-[#F8FAFC] font-sans text-[#0F2942]`}
       >
+        <noscript>
+          <iframe
+            src="https://www.googletagmanager.com/ns.html?id=GTM-T4JNRSMH"
+            height="0"
+            width="0"
+            style={{ display: "none", visibility: "hidden" }}
+          />
+        </noscript>
+        <Script id="google-tag-init" strategy="afterInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+            function gtag(){window.dataLayer.push(arguments);}
+            gtag('js', new Date());
+          `}
+        </Script>
+        <Script
+          id="google-tag-manager"
+          strategy="afterInteractive"
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-T4JNRSMH"
+        />
+        <Suspense fallback={null}>
+          <GoogleTagTracker />
+        </Suspense>
         <SiteHeader projects={headerProjects} />
         <div className="flex-1">{children}</div>
         <SiteVideoReviewsStrip videos={reviewVideos} />
