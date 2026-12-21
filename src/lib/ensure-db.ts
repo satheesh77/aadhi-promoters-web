@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 const SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS "Property" (
     "id" TEXT NOT NULL PRIMARY KEY,
+    "propertyCode" TEXT NOT NULL DEFAULT '',
     "slug" TEXT,
     "title" TEXT NOT NULL,
     "h1Heading" TEXT NOT NULL DEFAULT '',
@@ -206,6 +207,11 @@ async function initDatabase(): Promise<void> {
   if (!columnNames.has("totalPlots")) {
     await prisma.$executeRawUnsafe(
       `ALTER TABLE "Property" ADD COLUMN "totalPlots" TEXT NOT NULL DEFAULT ''`
+    );
+  }
+  if (!columnNames.has("propertyCode")) {
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "Property" ADD COLUMN "propertyCode" TEXT NOT NULL DEFAULT ''`
     );
   }
 

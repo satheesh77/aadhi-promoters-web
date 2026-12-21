@@ -84,6 +84,7 @@ export function slugifyText(input: string): string {
 export function serializeProperty(property: Property): PropertyDTO {
   return {
     id: property.id,
+    propertyCode: property.propertyCode,
     slug: property.slug,
     title: property.title,
     h1Heading: property.h1Heading,

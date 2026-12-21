@@ -62,6 +62,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const data: Record<string, unknown> = {};
 
     if (typeof body.title === "string") data.title = body.title.trim();
+    if (typeof body.propertyCode === "string")
+      data.propertyCode = body.propertyCode.trim();
     if (typeof body.h1Heading === "string")
       data.h1Heading = body.h1Heading.trim();
     if (typeof body.h2Heading === "string")

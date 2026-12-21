@@ -177,7 +177,8 @@ export default async function PropertyDetailPage({
           Back to Properties
         </Link>
         <span className="text-xs font-medium text-slate-400">
-          Category: {property.category} &middot; ID: {property.id}
+          Category: {property.category}
+          {property.propertyCode ? ` · ID: ${property.propertyCode}` : ""}
         </span>
       </div>
 

@@ -19,6 +19,7 @@ enum PropertyStatus {
 
 model Property {
   id                String         @id @default(cuid())
+  propertyCode      String         @default("")
   slug              String?        @unique
   title             String
   h1Heading         String         @default("")

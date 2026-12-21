@@ -84,6 +84,7 @@ interface AdminDashboardProps {
 }
 
 interface PropertyFormState {
+  propertyCode: string;
   title: string;
   slug: string;
   h1Heading: string;
@@ -115,6 +116,7 @@ interface PropertyFormState {
 }
 
 const EMPTY_FORM: PropertyFormState = {
+  propertyCode: "",
   title: "",
   slug: "",
   h1Heading: "",
@@ -304,6 +306,7 @@ export function AdminDashboard({
   const openEditModal = (property: PropertyDTO) => {
     setEditingId(property.id);
     setForm({
+      propertyCode: property.propertyCode || "",
       title: property.title,
       slug: property.slug ?? "",
       h1Heading: property.h1Heading,
@@ -345,6 +348,7 @@ export function AdminDashboard({
 
     const isPlotForm = isPlotOrLandCategory(form.category);
     const payload = {
+      propertyCode: form.propertyCode,
       title: form.title,
       slug: form.slug,
       h1Heading: form.h1Heading,
@@ -1728,7 +1732,7 @@ export function AdminDashboard({
 
                 {modalSection === "basic" && (
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="sm:col-span-2">
+                    <div>
                       <label className="mb-1 block text-xs font-semibold text-slate-700">
                         Property / Project Title *
                       </label>
@@ -1740,6 +1744,21 @@ export function AdminDashboard({
                           setForm({ ...form, title: e.target.value })
                         }
                         placeholder="e.g. Emerald Courtyard Villa"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm focus:border-[#086FB3] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-700">
+                        Property ID (Manual / Optional)
+                      </label>
+                      <input
+                        type="text"
+                        value={form.propertyCode}
+                        onChange={(e) =>
+                          setForm({ ...form, propertyCode: e.target.value })
+                        }
+                        placeholder="e.g. AP-101 (leave blank to hide)"
                         className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm focus:border-[#086FB3] focus:bg-white focus:outline-none"
                       />
                     </div>

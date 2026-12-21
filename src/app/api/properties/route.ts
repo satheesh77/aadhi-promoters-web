@@ -105,6 +105,8 @@ export async function POST(request: NextRequest) {
         : "Residential";
     const rawSlug = typeof body.slug === "string" ? slugifyText(body.slug) : "";
     const slug = rawSlug.length > 0 ? rawSlug : null;
+    const propertyCode =
+      typeof body.propertyCode === "string" ? body.propertyCode.trim() : "";
 
     const specifications = parseSpecifications(body.specifications ?? []);
     const requirements = parseRequirements(body.requirements ?? []);
@@ -180,6 +182,7 @@ export async function POST(request: NextRequest) {
 
     const created = await prisma.property.create({
       data: {
+        propertyCode,
         slug,
         title,
         h1Heading,

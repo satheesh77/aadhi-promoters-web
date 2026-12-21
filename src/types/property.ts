@@ -20,6 +20,7 @@ export interface PropertyFaqItem {
 
 export interface PropertyDTO {
   id: string;
+  propertyCode: string;
   slug: string | null;
   title: string;
   h1Heading: string;
