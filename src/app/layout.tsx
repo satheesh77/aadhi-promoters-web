@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { FloatingBrandBadge } from "@/components/FloatingBrandBadge";
+import { FloatingWhatsAppChat } from "@/components/FloatingWhatsAppChat";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader, type HeaderProjectItem } from "@/components/SiteHeader";
 import { SiteVideoReviewsStrip } from "@/components/SiteVideoReviewsStrip";
@@ -62,6 +63,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <SiteVideoReviewsStrip videos={reviewVideos} />
         <SiteFooter />
         <FloatingBrandBadge />
+        <FloatingWhatsAppChat projects={headerProjects} />
       </body>
     </html>
   );
