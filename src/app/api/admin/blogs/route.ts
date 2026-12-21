@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCurrentAdmin } from "@/lib/admin-auth";
+import { getCurrentAdmin, isPrimaryAdmin } from "@/lib/admin-auth";
 import { getBlogPosts, serializeBlogPost } from "@/lib/content";
 import { prisma } from "@/lib/prisma";
 import { parseFaqs, slugifyText } from "@/lib/properties";
@@ -7,7 +7,7 @@ import { parseFaqs, slugifyText } from "@/lib/properties";
 export async function GET() {
   try {
     const admin = await getCurrentAdmin();
-    const posts = await getBlogPosts(!admin);
+    const posts = await getBlogPosts(!isPrimaryAdmin(admin));
     return NextResponse.json({ data: posts });
   } catch (error) {
     console.error("GET /api/admin/blogs error:", error);
@@ -25,6 +25,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: "Admin authentication required." },
         { status: 401 }
+      );
+    }
+    if (!isPrimaryAdmin(admin)) {
+      return NextResponse.json(
+        { error: "Only the main administrator can manage blog posts." },
+        { status: 403 }
       );
     }
 

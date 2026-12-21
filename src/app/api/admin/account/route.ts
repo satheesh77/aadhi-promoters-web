@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   getCurrentAdmin,
   hashPassword,
+  isPrimaryAdmin,
+  PRIMARY_ADMIN_EMAIL,
   setAdminSessionCookie,
   verifyPassword,
 } from "@/lib/admin-auth";
@@ -58,6 +60,24 @@ export async function PATCH(request: NextRequest) {
         { error: "Please provide a valid email address." },
         { status: 400 }
       );
+    }
+
+    const canManageOwner = isPrimaryAdmin(admin);
+    if (email && email !== dbUser.email) {
+      if (!canManageOwner) {
+        return NextResponse.json(
+          { error: "Only the main administrator can change their email." },
+          { status: 403 }
+        );
+      }
+      if (dbUser.email.toLowerCase() === PRIMARY_ADMIN_EMAIL) {
+        return NextResponse.json(
+          {
+            error: `Main owner email (${PRIMARY_ADMIN_EMAIL}) is locked for security.`,
+          },
+          { status: 403 }
+        );
+      }
     }
 
     if (newPassword) {

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { InquiryStatus } from "@prisma/client";
-import { getCurrentAdmin } from "@/lib/admin-auth";
+import { getCurrentAdmin, isPrimaryAdmin } from "@/lib/admin-auth";
 import { ensureDatabaseReady } from "@/lib/ensure-db";
 import { prisma } from "@/lib/prisma";
 
@@ -13,6 +13,12 @@ export async function GET() {
       return NextResponse.json(
         { error: "Admin authentication required." },
         { status: 401 }
+      );
+    }
+    if (!isPrimaryAdmin(admin)) {
+      return NextResponse.json(
+        { error: "Only the main administrator can view customer inquiries." },
+        { status: 403 }
       );
     }
 

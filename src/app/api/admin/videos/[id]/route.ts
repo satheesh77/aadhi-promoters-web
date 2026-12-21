@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCurrentAdmin } from "@/lib/admin-auth";
+import { getCurrentAdmin, isPrimaryAdmin } from "@/lib/admin-auth";
 import { serializeVideo } from "@/lib/content";
 import { prisma } from "@/lib/prisma";
 import { getYouTubeEmbedUrl } from "@/lib/youtube";
@@ -15,6 +15,12 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       return NextResponse.json(
         { error: "Admin authentication required." },
         { status: 401 }
+      );
+    }
+    if (!isPrimaryAdmin(admin)) {
+      return NextResponse.json(
+        { error: "Only the main administrator can manage review videos." },
+        { status: 403 }
       );
     }
 
@@ -66,6 +72,12 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
       return NextResponse.json(
         { error: "Admin authentication required." },
         { status: 401 }
+      );
+    }
+    if (!isPrimaryAdmin(admin)) {
+      return NextResponse.json(
+        { error: "Only the main administrator can manage review videos." },
+        { status: 403 }
       );
     }
 

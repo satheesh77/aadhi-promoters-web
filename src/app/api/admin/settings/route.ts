@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCurrentAdmin } from "@/lib/admin-auth";
+import { getCurrentAdmin, isPrimaryAdmin } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/site-settings";
 
@@ -10,6 +10,12 @@ export async function GET() {
       return NextResponse.json(
         { error: "Admin authentication required." },
         { status: 401 }
+      );
+    }
+    if (!isPrimaryAdmin(admin)) {
+      return NextResponse.json(
+        { error: "Only the main administrator can access website settings." },
+        { status: 403 }
       );
     }
 
@@ -31,6 +37,12 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json(
         { error: "Admin authentication required." },
         { status: 401 }
+      );
+    }
+    if (!isPrimaryAdmin(admin)) {
+      return NextResponse.json(
+        { error: "Only the main administrator can access website settings." },
+        { status: 403 }
       );
     }
 

@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import { ShieldCheck } from "lucide-react";
 import { AdminAuthGate } from "@/components/AdminAuthGate";
 import { AdminDashboard } from "@/components/AdminDashboard";
-import { getCurrentAdmin } from "@/lib/admin-auth";
+import { getCurrentAdmin, isPrimaryAdmin } from "@/lib/admin-auth";
 import { getBlogPosts, getCustomerReviewVideos } from "@/lib/content";
 import { prisma } from "@/lib/prisma";
 import { getProperties } from "@/lib/properties";
 import { NOINDEX_ROBOTS } from "@/lib/seo";
-import { getSiteSettings } from "@/lib/site-settings";
+import { DEFAULT_SITE_SETTINGS, getSiteSettings } from "@/lib/site-settings";
 import type { InquiryDTO, InquiryStatus } from "@/types/inquiry";
 
 export const dynamic = "force-dynamic";
@@ -57,13 +57,31 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
     );
   }
 
-  const [properties, rawInquiries, siteSettings, videos, blogs] =
+  const isPrimary = isPrimaryAdmin(currentAdmin);
+
+  const [properties, rawInquiries, siteSettings, videos, blogs, rawUsers] =
     await Promise.all([
       getProperties(),
-      prisma.inquiry.findMany({ orderBy: { createdAt: "desc" } }),
-      getSiteSettings(),
-      getCustomerReviewVideos(),
-      getBlogPosts(false),
+      isPrimary
+        ? prisma.inquiry.findMany({ orderBy: { createdAt: "desc" } })
+        : Promise.resolve([]),
+      isPrimary
+        ? getSiteSettings()
+        : Promise.resolve({ ...DEFAULT_SITE_SETTINGS, updatedAt: "" }),
+      isPrimary ? getCustomerReviewVideos() : Promise.resolve([]),
+      isPrimary ? getBlogPosts(false) : Promise.resolve([]),
+      isPrimary
+        ? prisma.adminUser.findMany({
+            orderBy: { createdAt: "asc" },
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              role: true,
+              createdAt: true,
+            },
+          })
+        : Promise.resolve([]),
     ]);
 
   const inquiries: InquiryDTO[] = rawInquiries.map((row) => ({
@@ -73,14 +91,22 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
     updatedAt: row.updatedAt.toISOString(),
   }));
 
+  const adminUsers = rawUsers.map((u) => ({
+    ...u,
+    createdAt: u.createdAt.toISOString(),
+  }));
+
   const initialTab =
-    params.tab === "brand" ||
-    params.tab === "leads" ||
-    params.tab === "seo" ||
-    params.tab === "videos" ||
-    params.tab === "blogs" ||
-    params.tab === "account"
+    isPrimary &&
+    (params.tab === "brand" ||
+      params.tab === "leads" ||
+      params.tab === "seo" ||
+      params.tab === "videos" ||
+      params.tab === "blogs" ||
+      params.tab === "account")
       ? params.tab
+      : !isPrimary && params.tab === "account"
+      ? "account"
       : "properties";
 
   return (
@@ -89,14 +115,19 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 sm:px-6 lg:px-8">
           <div className="inline-flex w-fit items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-[#F59E0B]">
             <ShieldCheck className="h-3.5 w-3.5" />
-            Aadhi Promoters Single-Admin Console
+            {isPrimary
+              ? "Aadhi Promoters Main Administrator Console"
+              : "Aadhi Promoters Property Editor Console"}
           </div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            Website SEO, Properties, Video Reviews &amp; Blog Control
+            {isPrimary
+              ? "Website SEO, Properties, Users, Reviews & Blog Control"
+              : "Property Listings & Details Management"}
           </h1>
           <p className="max-w-2xl text-sm text-slate-300">
-            Control property pages, YouTube customer review videos, SEO blogs,
-            website headings, client leads, and single-admin login credentials.
+            {isPrimary
+              ? "Full administrative control over properties, team users, website SEO, video reviews, blogs, and client leads."
+              : "Add or update verified property listings, specifications, images, FAQs, and project details."}
           </p>
         </div>
       </section>
@@ -104,6 +135,8 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
       <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
         <AdminDashboard
           currentAdmin={currentAdmin}
+          isPrimary={isPrimary}
+          initialUsers={adminUsers}
           initialProperties={properties}
           initialInquiries={inquiries}
           initialSiteSettings={siteSettings}

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { InquiryStatus } from "@prisma/client";
-import { getCurrentAdmin } from "@/lib/admin-auth";
+import { getCurrentAdmin, isPrimaryAdmin } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
 
 interface RouteContext {
@@ -16,6 +16,12 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       return NextResponse.json(
         { error: "Admin authentication required." },
         { status: 401 }
+      );
+    }
+    if (!isPrimaryAdmin(admin)) {
+      return NextResponse.json(
+        { error: "Only the main administrator can manage customer inquiries." },
+        { status: 403 }
       );
     }
 
@@ -62,6 +68,12 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
       return NextResponse.json(
         { error: "Admin authentication required." },
         { status: 401 }
+      );
+    }
+    if (!isPrimaryAdmin(admin)) {
+      return NextResponse.json(
+        { error: "Only the main administrator can manage customer inquiries." },
+        { status: 403 }
       );
     }
 

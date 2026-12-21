@@ -1,8 +1,10 @@
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
+import { PRIMARY_ADMIN_EMAIL } from "@/lib/admin-constants";
 import { ensureDatabaseReady } from "@/lib/ensure-db";
 import { prisma } from "@/lib/prisma";
 
+export { PRIMARY_ADMIN_EMAIL };
 export const ADMIN_SESSION_COOKIE = "aadhi_admin_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
@@ -145,4 +147,12 @@ export async function getCurrentAdmin(): Promise<AdminUserDTO | null> {
     ...user,
     createdAt: user.createdAt.toISOString(),
   };
+}
+
+export function isPrimaryAdmin(
+  admin: Pick<AdminUserDTO, "email" | "role"> | null | undefined
+): boolean {
+  if (!admin) return false;
+  if (admin.email.toLowerCase() === PRIMARY_ADMIN_EMAIL) return true;
+  return admin.role === "Primary Admin";
 }

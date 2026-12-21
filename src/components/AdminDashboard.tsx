@@ -26,11 +26,14 @@ import {
   Plus,
   Save,
   Search,
+  ShieldCheck,
   Sparkles,
   Star,
   Trash2,
   Upload,
   UserCheck,
+  UserPlus,
+  Users,
   Video,
   X,
 } from "lucide-react";
@@ -38,6 +41,7 @@ import { AadhiLogo } from "@/components/AadhiLogo";
 import { AdminBlogManager } from "@/components/AdminBlogManager";
 import { AdminVideosManager } from "@/components/AdminVideosManager";
 import type { AdminUserDTO } from "@/lib/admin-auth";
+import { PRIMARY_ADMIN_EMAIL } from "@/lib/admin-constants";
 import { BRAND_COLOR_TOKENS, HEADER_NAV_ITEMS } from "@/lib/brand";
 import {
   formatArea,
@@ -69,6 +73,8 @@ type PropertyModalSection = "basic" | "seo" | "specs" | "reviews" | "faqs";
 
 interface AdminDashboardProps {
   currentAdmin: AdminUserDTO;
+  isPrimary: boolean;
+  initialUsers: AdminUserDTO[];
   initialProperties: PropertyDTO[];
   initialInquiries: InquiryDTO[];
   initialSiteSettings: SiteSettingsDTO;
@@ -152,6 +158,8 @@ const EMPTY_FORM: PropertyFormState = {
 
 export function AdminDashboard({
   currentAdmin,
+  isPrimary,
+  initialUsers,
   initialProperties,
   initialInquiries,
   initialSiteSettings,
@@ -184,10 +192,22 @@ export function AdminDashboard({
   const [savingSite, setSavingSite] = useState(false);
   const [siteMessage, setSiteMessage] = useState<string | null>(null);
 
+  // Team Users Management (Main Administrator only)
+  const [usersList, setUsersList] = useState<AdminUserDTO[]>(initialUsers);
+  const [newUserName, setNewUserName] = useState("");
+  const [newUserEmail, setNewUserEmail] = useState("");
+  const [newUserPassword, setNewUserPassword] = useState("");
+  const [addingUser, setAddingUser] = useState(false);
+  const [removingUserId, setRemovingUserId] = useState<string | null>(null);
+  const [usersNotice, setUsersNotice] = useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
+
   // Single-Admin Account Update state
   const [adminProfile, setAdminProfile] = useState(currentAdmin);
   const [accountName, setAccountName] = useState(currentAdmin.name);
-  const [accountEmail, setAccountEmail] = useState(currentAdmin.email);
+  const accountEmail = adminProfile.email;
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
@@ -561,6 +581,68 @@ export function AdminDashboard({
     }
   };
 
+  const handleAddUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAddingUser(true);
+    setUsersNotice(null);
+    try {
+      const res = await fetch("/api/admin/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newUserName,
+          email: newUserEmail,
+          password: newUserPassword,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Failed to add user.");
+      }
+      setUsersList((prev) => [...prev, json.data as AdminUserDTO]);
+      setNewUserName("");
+      setNewUserEmail("");
+      setNewUserPassword("");
+      setUsersNotice({
+        type: "ok",
+        text: `Added property editor "${json.data.email}". They can sign in at /admin to manage properties.`,
+      });
+    } catch (err) {
+      setUsersNotice({
+        type: "err",
+        text: err instanceof Error ? err.message : "Failed to add user.",
+      });
+    } finally {
+      setAddingUser(false);
+    }
+  };
+
+  const handleRemoveUser = async (target: AdminUserDTO) => {
+    setRemovingUserId(target.id);
+    setUsersNotice(null);
+    try {
+      const res = await fetch(`/api/admin/users/${target.id}`, {
+        method: "DELETE",
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Failed to remove user.");
+      }
+      setUsersList((prev) => prev.filter((u) => u.id !== target.id));
+      setUsersNotice({
+        type: "ok",
+        text: `Removed user "${target.email}". Their access has been revoked.`,
+      });
+    } catch (err) {
+      setUsersNotice({
+        type: "err",
+        text: err instanceof Error ? err.message : "Failed to remove user.",
+      });
+    } finally {
+      setRemovingUserId(null);
+    }
+  };
+
   const copyHex = (hex: string) => {
     navigator.clipboard?.writeText(hex);
     setCopiedHex(hex);
@@ -590,7 +672,8 @@ export function AdminDashboard({
               {adminProfile.name}
             </p>
             <p className="text-xs text-slate-500">
-              {adminProfile.email} &middot; {adminProfile.role} (Single-Admin Mode)
+              {adminProfile.email} &middot;{" "}
+              {isPrimary ? "Main Administrator (Full Control)" : "Property Editor"}
             </p>
           </div>
         </div>
@@ -645,17 +728,19 @@ export function AdminDashboard({
           </p>
           <p className="mt-1 text-xs text-slate-500">Promoted in top grid</p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
-            Client Inquiries
-          </p>
-          <p className="mt-2 text-3xl font-bold text-[#086FB3]">
-            {inquiries.length}
-          </p>
-          <p className="mt-1 text-xs text-slate-500">
-            {newLeadsCount} pending follow-up
-          </p>
-        </div>
+        {isPrimary && (
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
+              Client Inquiries
+            </p>
+            <p className="mt-2 text-3xl font-bold text-[#086FB3]">
+              {inquiries.length}
+            </p>
+            <p className="mt-1 text-xs text-slate-500">
+              {newLeadsCount} pending follow-up
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Tab Switcher */}
@@ -674,75 +759,79 @@ export function AdminDashboard({
             Properties ({properties.length})
           </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab("videos")}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
-              activeTab === "videos"
-                ? "bg-[#0F2942] text-white shadow-xs"
-                : "border border-slate-200 bg-white text-[#0F2942] hover:bg-slate-50"
-            }`}
-          >
-            <Video className="h-4 w-4 text-[#C9342B]" />
-            Video Reviews ({initialVideos.length})
-          </button>
+          {isPrimary && (
+            <>
+              <button
+                type="button"
+                onClick={() => setActiveTab("videos")}
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+                  activeTab === "videos"
+                    ? "bg-[#0F2942] text-white shadow-xs"
+                    : "border border-slate-200 bg-white text-[#0F2942] hover:bg-slate-50"
+                }`}
+              >
+                <Video className="h-4 w-4 text-[#C9342B]" />
+                Video Reviews ({initialVideos.length})
+              </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab("blogs")}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
-              activeTab === "blogs"
-                ? "bg-[#0F2942] text-white shadow-xs"
-                : "border border-slate-200 bg-white text-[#0F2942] hover:bg-slate-50"
-            }`}
-          >
-            <FileText className="h-4 w-4 text-[#086FB3]" />
-            Blog Writer ({initialBlogs.length})
-          </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("blogs")}
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+                  activeTab === "blogs"
+                    ? "bg-[#0F2942] text-white shadow-xs"
+                    : "border border-slate-200 bg-white text-[#0F2942] hover:bg-slate-50"
+                }`}
+              >
+                <FileText className="h-4 w-4 text-[#086FB3]" />
+                Blog Writer ({initialBlogs.length})
+              </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab("seo")}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
-              activeTab === "seo"
-                ? "bg-[#0F2942] text-white shadow-xs"
-                : "border border-slate-200 bg-white text-[#0F2942] hover:bg-slate-50"
-            }`}
-          >
-            <Globe className="h-4 w-4 text-[#38BDF8]" />
-            Website SEO &amp; Content
-          </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("seo")}
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+                  activeTab === "seo"
+                    ? "bg-[#0F2942] text-white shadow-xs"
+                    : "border border-slate-200 bg-white text-[#0F2942] hover:bg-slate-50"
+                }`}
+              >
+                <Globe className="h-4 w-4 text-[#38BDF8]" />
+                Website SEO &amp; Content
+              </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab("leads")}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
-              activeTab === "leads"
-                ? "bg-[#0F2942] text-white shadow-xs"
-                : "border border-slate-200 bg-white text-[#0F2942] hover:bg-slate-50"
-            }`}
-          >
-            <MessageSquare className="h-4 w-4" />
-            Client Leads ({inquiries.length})
-            {newLeadsCount > 0 && (
-              <span className="rounded-full bg-[#E58B24] px-2 py-0.5 text-[11px] font-bold text-white">
-                {newLeadsCount}
-              </span>
-            )}
-          </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("leads")}
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+                  activeTab === "leads"
+                    ? "bg-[#0F2942] text-white shadow-xs"
+                    : "border border-slate-200 bg-white text-[#0F2942] hover:bg-slate-50"
+                }`}
+              >
+                <MessageSquare className="h-4 w-4" />
+                Client Leads ({inquiries.length})
+                {newLeadsCount > 0 && (
+                  <span className="rounded-full bg-[#E58B24] px-2 py-0.5 text-[11px] font-bold text-white">
+                    {newLeadsCount}
+                  </span>
+                )}
+              </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab("brand")}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
-              activeTab === "brand"
-                ? "bg-[#0F2942] text-white shadow-xs"
-                : "border border-slate-200 bg-white text-[#0F2942] hover:bg-slate-50"
-            }`}
-          >
-            <Palette className="h-4 w-4 text-[#F59E0B]" />
-            Logo &amp; Colors
-          </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("brand")}
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+                  activeTab === "brand"
+                    ? "bg-[#0F2942] text-white shadow-xs"
+                    : "border border-slate-200 bg-white text-[#0F2942] hover:bg-slate-50"
+                }`}
+              >
+                <Palette className="h-4 w-4 text-[#F59E0B]" />
+                Logo &amp; Colors
+              </button>
+            </>
+          )}
 
           <button
             type="button"
@@ -753,8 +842,17 @@ export function AdminDashboard({
                 : "border border-slate-200 bg-white text-[#0F2942] hover:bg-slate-50"
             }`}
           >
-            <KeyRound className="h-4 w-4 text-[#E58B24]" />
-            Admin Account
+            {isPrimary ? (
+              <>
+                <Users className="h-4 w-4 text-[#E58B24]" />
+                Users &amp; Security
+              </>
+            ) : (
+              <>
+                <KeyRound className="h-4 w-4 text-[#E58B24]" />
+                My Password
+              </>
+            )}
           </button>
         </div>
 
@@ -890,15 +988,17 @@ export function AdminDashboard({
                           >
                             <Edit3 className="h-4 w-4" />
                           </button>
-                          <button
-                            type="button"
-                            disabled={busyId === property.id}
-                            onClick={() => handleDeleteProperty(property)}
-                            title="Delete property"
-                            className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-50 hover:text-[#C9342B]"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
+                          {isPrimary && (
+                            <button
+                              type="button"
+                              disabled={busyId === property.id}
+                              onClick={() => handleDeleteProperty(property)}
+                              title="Delete property"
+                              className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-50 hover:text-[#C9342B]"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -1306,112 +1406,254 @@ export function AdminDashboard({
         </div>
       )}
 
-      {/* TAB 5: SINGLE-ADMIN ACCOUNT & LOGIN SETTINGS */}
+      {/* TAB 5: USERS & SECURITY SETTINGS */}
       {activeTab === "account" && (
-        <form
-          onSubmit={handleUpdateAccount}
-          className="max-w-xl space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8"
-        >
-          <div>
-            <h2 className="text-lg font-bold text-[#0F2942]">
-              Single-Admin Account Credentials
-            </h2>
-            <p className="mt-1 text-xs text-slate-500">
-              Only the registered primary administrator can update login email,
-              name, or password. Public registration is disabled.
-            </p>
-          </div>
+        <div className="grid gap-8 lg:grid-cols-12">
+          {isPrimary && (
+            <div className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8 lg:col-span-7">
+              <div>
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#086FB3]/10 px-3 py-1 text-[11px] font-bold text-[#086FB3]">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  Main Owner Control ({PRIMARY_ADMIN_EMAIL})
+                </div>
+                <h2 className="mt-2 text-lg font-bold text-[#0F2942]">
+                  Add &amp; Remove Property Editor Users
+                </h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  Added users can sign in only at <code>/admin</code> and can
+                  only add or edit property details. Only{" "}
+                  <strong>{PRIMARY_ADMIN_EMAIL}</strong> has full control and
+                  can add or remove users.
+                </p>
+              </div>
 
-          {accountNotice && (
-            <div
-              className={`rounded-xl border px-4 py-3 text-xs font-semibold ${
-                accountNotice.type === "ok"
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                  : "border-rose-200 bg-rose-50 text-[#C9342B]"
-              }`}
-            >
-              {accountNotice.text}
+              {usersNotice && (
+                <div
+                  className={`rounded-xl border px-4 py-3 text-xs font-semibold ${
+                    usersNotice.type === "ok"
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                      : "border-rose-200 bg-rose-50 text-[#C9342B]"
+                  }`}
+                >
+                  {usersNotice.text}
+                </div>
+              )}
+
+              <form
+                onSubmit={handleAddUser}
+                className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-3"
+              >
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Full Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    minLength={2}
+                    value={newUserName}
+                    onChange={(e) => setNewUserName(e.target.value)}
+                    placeholder="e.g. Karthick"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs focus:border-[#086FB3] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    User Email *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={newUserEmail}
+                    onChange={(e) => setNewUserEmail(e.target.value)}
+                    placeholder="staff@aadhipromotors.com"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs focus:border-[#086FB3] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Password (min 8 chars) *
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    value={newUserPassword}
+                    onChange={(e) => setNewUserPassword(e.target.value)}
+                    placeholder="Create password"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs focus:border-[#086FB3] focus:outline-none"
+                  />
+                </div>
+                <div className="sm:col-span-3 flex justify-end pt-1">
+                  <button
+                    type="submit"
+                    disabled={addingUser}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#086FB3] px-4 py-2 text-xs font-semibold text-white hover:bg-[#065A93] disabled:opacity-60"
+                  >
+                    <UserPlus className="h-3.5 w-3.5" />
+                    {addingUser ? "Adding User..." : "Add Property Editor User"}
+                  </button>
+                </div>
+              </form>
+
+              <div className="space-y-2.5">
+                <p className="text-xs font-bold tracking-wider text-slate-400 uppercase">
+                  Authorized Accounts ({usersList.length})
+                </p>
+                {usersList.map((user) => {
+                  const isOwner =
+                    user.email.toLowerCase() === PRIMARY_ADMIN_EMAIL ||
+                    user.role === "Primary Admin";
+                  return (
+                    <div
+                      key={user.id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3"
+                    >
+                      <div>
+                        <p className="text-sm font-bold text-[#0F2942]">
+                          {user.name}
+                        </p>
+                        <p className="text-xs text-slate-500">{user.email}</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                            isOwner
+                              ? "bg-[#0F2942] text-[#F59E0B]"
+                              : "bg-sky-50 text-[#086FB3]"
+                          }`}
+                        >
+                          {isOwner ? "Main Owner (All Control)" : "Property Editor"}
+                        </span>
+                        {!isOwner && user.id !== adminProfile.id && (
+                          <button
+                            type="button"
+                            disabled={removingUserId === user.id}
+                            onClick={() => handleRemoveUser(user)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-[#C9342B] hover:bg-rose-100 disabled:opacity-60"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            {removingUserId === user.id
+                              ? "Removing..."
+                              : "Remove"}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
 
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Administrator Name
-            </label>
-            <input
-              type="text"
-              required
-              value={accountName}
-              onChange={(e) => setAccountName(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-[#086FB3] focus:bg-white focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Login Email
-            </label>
-            <input
-              type="email"
-              required
-              value={accountEmail}
-              onChange={(e) => setAccountEmail(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-[#086FB3] focus:bg-white focus:outline-none"
-            />
-          </div>
-
-          <div className="border-t border-slate-100 pt-4">
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Current Password (Required to save changes) *
-            </label>
-            <input
-              type="password"
-              required
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              placeholder="Enter current password"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-[#086FB3] focus:bg-white focus:outline-none"
-            />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                New Password (Optional)
-              </label>
-              <input
-                type="password"
-                minLength={8}
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Min 8 chars"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-[#086FB3] focus:bg-white focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                Confirm New Password
-              </label>
-              <input
-                type="password"
-                minLength={8}
-                value={confirmNewPassword}
-                onChange={(e) => setConfirmNewPassword(e.target.value)}
-                placeholder="Repeat new password"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-[#086FB3] focus:bg-white focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={savingAccount}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#086FB3] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#065A93] disabled:opacity-60"
+          <form
+            onSubmit={handleUpdateAccount}
+            className={`space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8 ${
+              isPrimary ? "lg:col-span-5" : "max-w-xl lg:col-span-12"
+            }`}
           >
-            <Save className="h-4 w-4" />
-            {savingAccount ? "Updating..." : "Update Admin Credentials"}
-          </button>
-        </form>
+            <div>
+              <h2 className="text-lg font-bold text-[#0F2942]">
+                {isPrimary ? "Main Owner Credentials" : "My Account Credentials"}
+              </h2>
+              <p className="mt-1 text-xs text-slate-500">
+                {isPrimary
+                  ? "Update your display name or password. Public registration is disabled."
+                  : "You can update your display name or password."}
+              </p>
+            </div>
+
+            {accountNotice && (
+              <div
+                className={`rounded-xl border px-4 py-3 text-xs font-semibold ${
+                  accountNotice.type === "ok"
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                    : "border-rose-200 bg-rose-50 text-[#C9342B]"
+                }`}
+              >
+                {accountNotice.text}
+              </div>
+            )}
+
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                Name
+              </label>
+              <input
+                type="text"
+                required
+                value={accountName}
+                onChange={(e) => setAccountName(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-[#086FB3] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                Login Email
+              </label>
+              <input
+                type="email"
+                required
+                readOnly
+                value={accountEmail}
+                className="w-full cursor-not-allowed rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2.5 text-sm text-slate-500 focus:outline-none"
+              />
+            </div>
+
+            <div className="border-t border-slate-100 pt-4">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                Current Password (Required to save changes) *
+              </label>
+              <input
+                type="password"
+                required
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                placeholder="Enter current password"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-[#086FB3] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  New Password (Optional)
+                </label>
+                <input
+                  type="password"
+                  minLength={8}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Min 8 chars"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-[#086FB3] focus:bg-white focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  Confirm New Password
+                </label>
+                <input
+                  type="password"
+                  minLength={8}
+                  value={confirmNewPassword}
+                  onChange={(e) => setConfirmNewPassword(e.target.value)}
+                  placeholder="Repeat new password"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-[#086FB3] focus:bg-white focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={savingAccount}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#086FB3] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#065A93] disabled:opacity-60"
+            >
+              <Save className="h-4 w-4" />
+              {savingAccount ? "Updating..." : "Update Credentials"}
+            </button>
+          </form>
+        </div>
       )}
 
       {/* ADD / EDIT PROPERTY MODAL WITH FULL SEO, SPECS, REVIEWS & FAQS */}

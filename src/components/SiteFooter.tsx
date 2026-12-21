@@ -113,14 +113,6 @@ export function SiteFooter() {
                 </a>
               </li>
             ))}
-            <li>
-              <Link
-                href="/admin"
-                className="font-semibold text-[#F59E0B] transition-colors hover:text-amber-300"
-              >
-                Admin Console
-              </Link>
-            </li>
           </ul>
         </div>
 
