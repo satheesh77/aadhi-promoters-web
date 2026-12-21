@@ -3,8 +3,14 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
+  BadgeCheck,
   Building2,
   CheckCircle2,
+  FileCheck2,
+  Handshake,
+  Landmark,
+  MapPin,
+  ShieldCheck,
   Sparkles,
   Star,
   Users,
@@ -20,6 +26,45 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
   robots: INDEX_FOLLOW_ROBOTS,
 };
+
+const WHY_CHOOSE_US = [
+  {
+    icon: ShieldCheck,
+    title: "DTCP & RERA Approved Projects",
+    description:
+      "Every residential plot, villa, and gated layout meets strict DTCP and RERA regulatory norms before it is offered to our buyers.",
+  },
+  {
+    icon: FileCheck2,
+    title: "100% Clear Legal Documentation",
+    description:
+      "Complete legal transparency with verified parent deeds, up-to-date encumbrance certificates (EC), and clear title verification.",
+  },
+  {
+    icon: MapPin,
+    title: "Prime High-Appreciation Locations",
+    description:
+      "Handpicked growth corridors across Coimbatore with blacktop roads, drinking water, street lighting, and rapid civic connectivity.",
+  },
+  {
+    icon: Landmark,
+    title: "Hassle-Free Bank Loan Support",
+    description:
+      "Dedicated documentation assistance with leading nationalized and private banks to ensure smooth, timely home and plot loan approvals.",
+  },
+  {
+    icon: Handshake,
+    title: "Guided Site Visits & Honest Advisory",
+    description:
+      "Complimentary accompanied site visits and unbiased guidance tailored to your family's budget, lifestyle, and long-term investment goals.",
+  },
+  {
+    icon: BadgeCheck,
+    title: "Transparent Pricing, Zero Hidden Costs",
+    description:
+      "Direct promoter pricing with clear registration guidance, no surprise charges, and dependable support even after handover.",
+  },
+];
 
 export default async function HomePage() {
   const [properties, settings] = await Promise.all([
@@ -190,6 +235,91 @@ export default async function HomePage() {
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
         <PropertyExplorer initialProperties={properties} />
       </main>
+
+      {/* Why Choose Us Section */}
+      <section
+        aria-labelledby="why-choose-us-heading"
+        className="border-t border-slate-200 bg-white py-14 sm:py-16"
+      >
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div className="max-w-2xl">
+              <p className="inline-flex items-center gap-2 rounded-full border border-[#E58B24]/25 bg-[#E58B24]/10 px-3.5 py-1 text-xs font-bold tracking-wider text-[#B45309] uppercase">
+                <Sparkles className="h-3.5 w-3.5 text-[#E58B24]" />
+                Why Choose Us
+              </p>
+              <h2
+                id="why-choose-us-heading"
+                className="mt-3 text-2xl font-bold tracking-tight text-[#0F2942] sm:text-3xl"
+              >
+                Built on Legal Clarity, Prime Locations &amp; Lifelong Trust
+              </h2>
+              <p className="mt-2.5 text-sm leading-relaxed text-slate-600 sm:text-base">
+                From choosing the right approved plot or villa to seamless bank
+                financing and registration, Aadhi Promotors makes every step of
+                property ownership simple and secure.
+              </p>
+            </div>
+
+            <Link
+              href="/contact"
+              className="inline-flex shrink-0 items-center gap-2 self-start rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 py-2.5 text-sm font-semibold text-[#0F2942] transition-colors hover:border-[#086FB3]/40 hover:bg-[#086FB3]/5 hover:text-[#086FB3] md:self-auto"
+            >
+              Book a Free Site Visit
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {WHY_CHOOSE_US.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className="group rounded-2xl border border-slate-200 bg-[#F8FAFC] p-6 transition-all hover:-translate-y-0.5 hover:border-[#086FB3]/35 hover:bg-white hover:shadow-md"
+                >
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#086FB3]/10 text-[#086FB3] transition-colors group-hover:bg-[#086FB3] group-hover:text-white">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <h3 className="mt-4 text-base font-bold text-[#0F2942]">
+                    {item.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                    {item.description}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#0F2942] via-[#133657] to-[#086FB3] px-6 py-6 text-white shadow-sm sm:flex-row sm:items-center sm:px-8">
+            <div>
+              <p className="text-base font-bold sm:text-lg">
+                Ready to invest with 100% confidence?
+              </p>
+              <p className="mt-1 text-xs text-slate-200 sm:text-sm">
+                Speak directly with our property advisors for layout maps, legal
+                documents, and site visit scheduling.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href="/properties"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#E58B24] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#D17B1A]"
+              >
+                Explore Properties
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/about"
+                className="inline-flex items-center rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/20"
+              >
+                About Us
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
