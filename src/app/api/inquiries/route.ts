@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { InquiryStatus } from "@prisma/client";
 import { getCurrentAdmin, isPrimaryAdmin } from "@/lib/admin-auth";
 import { ensureDatabaseReady } from "@/lib/ensure-db";
+import { sendInquiryEmail } from "@/lib/mailer";
 import { prisma } from "@/lib/prisma";
 
 const VALID_STATUSES = new Set<string>(["New", "Contacted", "Scheduled"]);
@@ -83,13 +84,29 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    const createdAtIso = created.createdAt.toISOString();
+    const emailResult = await sendInquiryEmail({
+      id: created.id,
+      name: created.name,
+      email: created.email,
+      phone: created.phone,
+      interest: created.interest,
+      message: created.message,
+      createdAt: createdAtIso,
+    });
+
+    if (!emailResult.sent && emailResult.error) {
+      console.warn("Inquiry saved to DB, email skipped:", emailResult.error);
+    }
+
     return NextResponse.json(
       {
         data: {
           ...created,
-          createdAt: created.createdAt.toISOString(),
+          createdAt: createdAtIso,
           updatedAt: created.updatedAt.toISOString(),
         },
+        emailSent: emailResult.sent,
       },
       { status: 201 }
     );

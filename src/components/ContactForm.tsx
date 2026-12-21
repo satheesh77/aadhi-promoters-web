@@ -57,8 +57,8 @@ export function ContactForm({ defaultInterest }: ContactFormProps) {
           Thank You! Your Request Is Logged
         </h3>
         <p className="mt-2 text-sm text-slate-600">
-          Our Aadhi Promotors advisory desk has received your enquiry. You can
-          also inspect and manage this lead directly inside the Admin Console.
+          Our Aadhi Promotors advisory desk has received your enquiry and will
+          follow up with you shortly.
         </p>
         <button
           type="button"

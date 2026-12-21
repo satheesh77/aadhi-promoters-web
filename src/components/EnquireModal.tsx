@@ -107,8 +107,7 @@ export function EnquireModal({
               </h3>
               <p className="mt-2 text-sm text-slate-600">
                 Thank you for contacting Aadhi Promotors. Our property advisor will
-                reach out shortly, and your request is now visible in the Admin
-                Leads panel.
+                reach out shortly with complete details and site visit options.
               </p>
               <button
                 type="button"
