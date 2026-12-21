@@ -120,12 +120,9 @@ export function SiteFooter() {
       </div>
 
       <div className="border-t border-white/10 bg-[#0A1D30]">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-4 text-xs text-slate-400 sm:flex-row sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl items-center justify-center px-4 py-4 text-center text-xs text-slate-400 sm:px-6 lg:px-8">
           <p>
             &copy; {new Date().getFullYear()} Aadhi Promotors. Optimized Brand UI &amp; Portfolio Platform.
-          </p>
-          <p>
-            Header Architecture Inspired by Corporate Real Estate Standards
           </p>
         </div>
       </div>
