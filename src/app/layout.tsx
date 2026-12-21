@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { FloatingBrandBadge } from "@/components/FloatingBrandBadge";
 import { SiteFooter } from "@/components/SiteFooter";
-import { SiteHeader } from "@/components/SiteHeader";
+import { SiteHeader, type HeaderProjectItem } from "@/components/SiteHeader";
 import { SiteVideoReviewsStrip } from "@/components/SiteVideoReviewsStrip";
 import { getCustomerReviewVideos } from "@/lib/content";
+import { getProperties } from "@/lib/properties";
 import { INDEX_FOLLOW_ROBOTS, SITE_BASE_URL } from "@/lib/seo";
 import { getSiteSettings } from "@/lib/site-settings";
 import "./globals.css";
@@ -37,14 +38,26 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const reviewVideos = await getCustomerReviewVideos();
+  const [reviewVideos, properties] = await Promise.all([
+    getCustomerReviewVideos(),
+    getProperties(),
+  ]);
+
+  const headerProjects: HeaderProjectItem[] = properties.map((p) => ({
+    id: p.id,
+    title: p.title,
+    slug: p.slug,
+    location: p.location,
+    category: p.category,
+    status: p.status,
+  }));
 
   return (
     <html lang="en" className={`${poppins.variable} h-full antialiased`}>
       <body
         className={`${poppins.className} flex min-h-full flex-col bg-[#F8FAFC] font-sans text-[#0F2942]`}
       >
-        <SiteHeader />
+        <SiteHeader projects={headerProjects} />
         <div className="flex-1">{children}</div>
         <SiteVideoReviewsStrip videos={reviewVideos} />
         <SiteFooter />

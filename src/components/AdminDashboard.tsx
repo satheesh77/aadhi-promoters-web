@@ -375,6 +375,7 @@ export function AdminDashboard({
         setProperties((prev) => [saved, ...prev]);
       }
       setModalOpen(false);
+      window.dispatchEvent(new Event("aadhi-properties-updated"));
       router.refresh();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Save failed.");
@@ -398,6 +399,8 @@ export function AdminDashboard({
         setProperties((prev) =>
           prev.map((p) => (p.id === property.id ? json.data : p))
         );
+        window.dispatchEvent(new Event("aadhi-properties-updated"));
+        router.refresh();
       }
     } finally {
       setBusyId(null);
@@ -417,6 +420,8 @@ export function AdminDashboard({
         setProperties((prev) =>
           prev.map((p) => (p.id === property.id ? json.data : p))
         );
+        window.dispatchEvent(new Event("aadhi-properties-updated"));
+        router.refresh();
       }
     } finally {
       setBusyId(null);
@@ -431,6 +436,8 @@ export function AdminDashboard({
       });
       if (res.ok) {
         setProperties((prev) => prev.filter((p) => p.id !== property.id));
+        window.dispatchEvent(new Event("aadhi-properties-updated"));
+        router.refresh();
       }
     } finally {
       setBusyId(null);
