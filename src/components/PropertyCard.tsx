@@ -6,12 +6,14 @@ import { useState } from "react";
 import {
   BedDouble,
   Bath,
+  Layers,
+  Map,
   Maximize2,
   MapPin,
   Sparkles,
   ArrowUpRight,
 } from "lucide-react";
-import { formatArea, formatPrice } from "@/lib/format";
+import { formatArea, formatPrice, isPlotOrLandProject } from "@/lib/format";
 import type { PropertyDTO } from "@/types/property";
 
 interface PropertyCardProps {
@@ -22,6 +24,11 @@ export function PropertyCard({ property }: PropertyCardProps) {
   const [imageError, setImageError] = useState(false);
   const coverImage = property.images[0];
   const isSold = property.status === "Sold";
+  const isPlotProject = isPlotOrLandProject(
+    property.category,
+    property.plotTypes,
+    property.totalAcres
+  );
 
   return (
     <Link
@@ -106,20 +113,41 @@ export function PropertyCard({ property }: PropertyCardProps) {
           </p>
         </div>
 
-        <div className="mt-5 grid grid-cols-3 gap-2 border-t border-slate-100 pt-4 text-xs font-medium text-slate-700">
-          <div className="flex items-center gap-1.5">
-            <BedDouble className="h-4 w-4 text-[#086FB3]" />
-            <span>{property.bedrooms} Beds</span>
+        {isPlotProject ? (
+          <div className="mt-5 grid grid-cols-3 gap-2 border-t border-slate-100 pt-4 text-xs font-medium text-slate-700">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <Layers className="h-4 w-4 shrink-0 text-[#086FB3]" />
+              <span className="truncate">
+                {property.plotTypes || "Approved Plots"}
+              </span>
+            </div>
+            <div className="flex min-w-0 items-center gap-1.5">
+              <Map className="h-4 w-4 shrink-0 text-[#086FB3]" />
+              <span className="truncate">
+                {property.totalAcres || property.category}
+              </span>
+            </div>
+            <div className="flex min-w-0 items-center gap-1.5">
+              <Maximize2 className="h-4 w-4 shrink-0 text-[#086FB3]" />
+              <span className="truncate">{formatArea(property.areaSqFt)}</span>
+            </div>
           </div>
-          <div className="flex items-center gap-1.5">
-            <Bath className="h-4 w-4 text-[#086FB3]" />
-            <span>{property.bathrooms} Baths</span>
+        ) : (
+          <div className="mt-5 grid grid-cols-3 gap-2 border-t border-slate-100 pt-4 text-xs font-medium text-slate-700">
+            <div className="flex items-center gap-1.5">
+              <BedDouble className="h-4 w-4 text-[#086FB3]" />
+              <span>{property.bedrooms} Beds</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Bath className="h-4 w-4 text-[#086FB3]" />
+              <span>{property.bathrooms} Baths</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Maximize2 className="h-4 w-4 text-[#086FB3]" />
+              <span>{formatArea(property.areaSqFt)}</span>
+            </div>
           </div>
-          <div className="flex items-center gap-1.5">
-            <Maximize2 className="h-4 w-4 text-[#086FB3]" />
-            <span>{formatArea(property.areaSqFt)}</span>
-          </div>
-        </div>
+        )}
       </div>
     </Link>
   );

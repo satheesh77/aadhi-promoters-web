@@ -64,9 +64,21 @@ export async function POST(request: NextRequest) {
     const description =
       typeof body.description === "string" ? body.description.trim() : "";
     const price = Number(body.price);
-    const bedrooms = Number(body.bedrooms);
-    const bathrooms = Number(body.bathrooms);
+    const bedrooms =
+      body.bedrooms === undefined || body.bedrooms === ""
+        ? 0
+        : Number(body.bedrooms);
+    const bathrooms =
+      body.bathrooms === undefined || body.bathrooms === ""
+        ? 0
+        : Number(body.bathrooms);
     const areaSqFt = Number(body.areaSqFt);
+    const plotTypes =
+      typeof body.plotTypes === "string" ? body.plotTypes.trim() : "";
+    const totalAcres =
+      typeof body.totalAcres === "string" ? body.totalAcres.trim() : "";
+    const totalPlots =
+      typeof body.totalPlots === "string" ? body.totalPlots.trim() : "";
     const propertyType = body.propertyType;
     const status = body.status ?? "Available";
     const featured = Boolean(body.featured);
@@ -181,6 +193,9 @@ export async function POST(request: NextRequest) {
         bedrooms,
         bathrooms,
         areaSqFt,
+        plotTypes,
+        totalAcres,
+        totalPlots,
         propertyType: propertyType as PropertyType,
         status: status as PropertyStatus,
         featured,

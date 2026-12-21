@@ -7,7 +7,9 @@ import {
   BedDouble,
   CheckCircle2,
   HelpCircle,
+  Layers,
   ListChecks,
+  Map,
   MapPin,
   Maximize2,
   Sparkles,
@@ -17,7 +19,7 @@ import {
 import { CategoryPropertiesView } from "@/components/CategoryPropertiesView";
 import { PropertyFaqAccordion } from "@/components/PropertyFaqAccordion";
 import { PropertyGallery } from "@/components/PropertyGallery";
-import { formatArea, formatPrice } from "@/lib/format";
+import { formatArea, formatPrice, isPlotOrLandProject } from "@/lib/format";
 import { getProperties, getPropertyById } from "@/lib/properties";
 import { getCategoryBySlug } from "@/lib/property-categories";
 import { INDEX_FOLLOW_ROBOTS, NOINDEX_ROBOTS } from "@/lib/seo";
@@ -99,6 +101,11 @@ export default async function PropertyDetailPage({
   }
 
   const isSold = property.status === "Sold";
+  const isPlotProject = isPlotOrLandProject(
+    property.category,
+    property.plotTypes,
+    property.totalAcres
+  );
   const displayH1 = property.h1Heading || property.title;
   const displayH2 =
     property.h2Heading || "Project Overview & Architectural Details";
@@ -114,7 +121,7 @@ export default async function PropertyDetailPage({
     offers: {
       "@type": "Offer",
       price: property.price,
-      priceCurrency: "USD",
+      priceCurrency: "INR",
       availability:
         property.status === "Available"
           ? "https://schema.org/InStock"
@@ -385,32 +392,61 @@ export default async function PropertyDetailPage({
               {property.title}
             </p>
 
-            <dl className="mt-6 grid grid-cols-3 gap-3 border-y border-slate-100 py-5">
-              <div>
-                <dt className="flex items-center gap-1 text-xs text-slate-500">
-                  <BedDouble className="h-3.5 w-3.5 text-[#086FB3]" /> Beds
-                </dt>
-                <dd className="mt-1 text-base font-semibold text-[#0F2942]">
-                  {property.bedrooms}
-                </dd>
-              </div>
-              <div>
-                <dt className="flex items-center gap-1 text-xs text-slate-500">
-                  <Bath className="h-3.5 w-3.5 text-[#086FB3]" /> Baths
-                </dt>
-                <dd className="mt-1 text-base font-semibold text-[#0F2942]">
-                  {property.bathrooms}
-                </dd>
-              </div>
-              <div>
-                <dt className="flex items-center gap-1 text-xs text-slate-500">
-                  <Maximize2 className="h-3.5 w-3.5 text-[#086FB3]" /> Area
-                </dt>
-                <dd className="mt-1 text-base font-semibold text-[#0F2942]">
-                  {formatArea(property.areaSqFt)}
-                </dd>
-              </div>
-            </dl>
+            {isPlotProject ? (
+              <dl className="mt-6 grid grid-cols-3 gap-3 border-y border-slate-100 py-5">
+                <div>
+                  <dt className="flex items-center gap-1 text-xs text-slate-500">
+                    <Layers className="h-3.5 w-3.5 text-[#086FB3]" /> Plot Types
+                  </dt>
+                  <dd className="mt-1 text-sm font-semibold text-[#0F2942]">
+                    {property.plotTypes || "Approved Plots"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="flex items-center gap-1 text-xs text-slate-500">
+                    <Map className="h-3.5 w-3.5 text-[#086FB3]" /> Total Acres
+                  </dt>
+                  <dd className="mt-1 text-sm font-semibold text-[#0F2942]">
+                    {property.totalAcres || "Gated Layout"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="flex items-center gap-1 text-xs text-slate-500">
+                    <Maximize2 className="h-3.5 w-3.5 text-[#086FB3]" /> Area
+                  </dt>
+                  <dd className="mt-1 text-sm font-semibold text-[#0F2942]">
+                    {formatArea(property.areaSqFt)}
+                  </dd>
+                </div>
+              </dl>
+            ) : (
+              <dl className="mt-6 grid grid-cols-3 gap-3 border-y border-slate-100 py-5">
+                <div>
+                  <dt className="flex items-center gap-1 text-xs text-slate-500">
+                    <BedDouble className="h-3.5 w-3.5 text-[#086FB3]" /> Beds
+                  </dt>
+                  <dd className="mt-1 text-base font-semibold text-[#0F2942]">
+                    {property.bedrooms}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="flex items-center gap-1 text-xs text-slate-500">
+                    <Bath className="h-3.5 w-3.5 text-[#086FB3]" /> Baths
+                  </dt>
+                  <dd className="mt-1 text-base font-semibold text-[#0F2942]">
+                    {property.bathrooms}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="flex items-center gap-1 text-xs text-slate-500">
+                    <Maximize2 className="h-3.5 w-3.5 text-[#086FB3]" /> Area
+                  </dt>
+                  <dd className="mt-1 text-base font-semibold text-[#0F2942]">
+                    {formatArea(property.areaSqFt)}
+                  </dd>
+                </div>
+              </dl>
+            )}
 
             <div className="mt-5 space-y-2 text-xs text-slate-500">
               <div className="flex justify-between">
@@ -419,6 +455,22 @@ export default async function PropertyDetailPage({
                   {property.category}
                 </span>
               </div>
+              {property.totalPlots && (
+                <div className="flex justify-between">
+                  <span>Total Plots</span>
+                  <span className="font-semibold text-[#0F2942]">
+                    {property.totalPlots}
+                  </span>
+                </div>
+              )}
+              {!isPlotProject && property.totalAcres && (
+                <div className="flex justify-between">
+                  <span>Total Acres</span>
+                  <span className="font-semibold text-[#0F2942]">
+                    {property.totalAcres}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span>Listing Type</span>
                 <span className="font-semibold text-[#0F2942]">

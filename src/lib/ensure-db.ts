@@ -18,6 +18,9 @@ const SCHEMA_STATEMENTS = [
     "bedrooms" INTEGER NOT NULL,
     "bathrooms" REAL NOT NULL,
     "areaSqFt" INTEGER NOT NULL,
+    "plotTypes" TEXT NOT NULL DEFAULT '',
+    "totalAcres" TEXT NOT NULL DEFAULT '',
+    "totalPlots" TEXT NOT NULL DEFAULT '',
     "propertyType" TEXT NOT NULL,
     "status" TEXT NOT NULL DEFAULT 'Available',
     "featured" BOOLEAN NOT NULL DEFAULT false,
@@ -183,6 +186,27 @@ async function initDatabase(): Promise<void> {
 
   for (const sql of SCHEMA_STATEMENTS) {
     await prisma.$executeRawUnsafe(sql);
+  }
+
+  // Idempotently add site/plot layout columns on existing SQLite databases
+  const propertyColumns = await prisma.$queryRawUnsafe<Array<{ name: string }>>(
+    `PRAGMA table_info("Property")`
+  );
+  const columnNames = new Set(propertyColumns.map((col) => col.name));
+  if (!columnNames.has("plotTypes")) {
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "Property" ADD COLUMN "plotTypes" TEXT NOT NULL DEFAULT ''`
+    );
+  }
+  if (!columnNames.has("totalAcres")) {
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "Property" ADD COLUMN "totalAcres" TEXT NOT NULL DEFAULT ''`
+    );
+  }
+  if (!columnNames.has("totalPlots")) {
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "Property" ADD COLUMN "totalPlots" TEXT NOT NULL DEFAULT ''`
+    );
   }
 
   const count = await prisma.property.count();

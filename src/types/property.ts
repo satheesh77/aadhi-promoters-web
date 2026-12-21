@@ -33,6 +33,9 @@ export interface PropertyDTO {
   bedrooms: number;
   bathrooms: number;
   areaSqFt: number;
+  plotTypes: string;
+  totalAcres: string;
+  totalPlots: string;
   propertyType: PropertyType;
   status: PropertyStatus;
   featured: boolean;

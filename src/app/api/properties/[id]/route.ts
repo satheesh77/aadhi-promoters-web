@@ -101,6 +101,12 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     if (body.bedrooms !== undefined) data.bedrooms = Number(body.bedrooms);
     if (body.bathrooms !== undefined) data.bathrooms = Number(body.bathrooms);
     if (body.areaSqFt !== undefined) data.areaSqFt = Number(body.areaSqFt);
+    if (typeof body.plotTypes === "string")
+      data.plotTypes = body.plotTypes.trim();
+    if (typeof body.totalAcres === "string")
+      data.totalAcres = body.totalAcres.trim();
+    if (typeof body.totalPlots === "string")
+      data.totalPlots = body.totalPlots.trim();
     if (body.propertyType === "Sale" || body.propertyType === "Villa") {
       data.propertyType = body.propertyType as PropertyType;
     }

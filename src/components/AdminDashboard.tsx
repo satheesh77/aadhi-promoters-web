@@ -39,7 +39,12 @@ import { AdminBlogManager } from "@/components/AdminBlogManager";
 import { AdminVideosManager } from "@/components/AdminVideosManager";
 import type { AdminUserDTO } from "@/lib/admin-auth";
 import { BRAND_COLOR_TOKENS, HEADER_NAV_ITEMS } from "@/lib/brand";
-import { formatArea, formatPrice } from "@/lib/format";
+import {
+  formatArea,
+  formatPrice,
+  isPlotOrLandCategory,
+  isPlotOrLandProject,
+} from "@/lib/format";
 import type { BlogPostDTO, CustomerReviewVideoDTO } from "@/types/content";
 import type { InquiryDTO, InquiryStatus } from "@/types/inquiry";
 import type {
@@ -86,6 +91,9 @@ interface PropertyFormState {
   bedrooms: string;
   bathrooms: string;
   areaSqFt: string;
+  plotTypes: string;
+  totalAcres: string;
+  totalPlots: string;
   propertyType: PropertyType;
   status: PropertyStatus;
   featured: boolean;
@@ -114,6 +122,9 @@ const EMPTY_FORM: PropertyFormState = {
   bedrooms: "3",
   bathrooms: "2",
   areaSqFt: "1800",
+  plotTypes: "",
+  totalAcres: "",
+  totalPlots: "",
   propertyType: "Sale",
   status: "Available",
   featured: false,
@@ -286,6 +297,9 @@ export function AdminDashboard({
       bedrooms: String(property.bedrooms),
       bathrooms: String(property.bathrooms),
       areaSqFt: String(property.areaSqFt),
+      plotTypes: property.plotTypes || "",
+      totalAcres: property.totalAcres || "",
+      totalPlots: property.totalPlots || "",
       propertyType: property.propertyType,
       status: property.status,
       featured: property.featured,
@@ -309,6 +323,7 @@ export function AdminDashboard({
     setSaving(true);
     setFormError(null);
 
+    const isPlotForm = isPlotOrLandCategory(form.category);
     const payload = {
       title: form.title,
       slug: form.slug,
@@ -320,9 +335,12 @@ export function AdminDashboard({
       category: form.category,
       price: Number(form.price),
       location: form.location,
-      bedrooms: Number(form.bedrooms),
-      bathrooms: Number(form.bathrooms),
+      bedrooms: isPlotForm ? 0 : Number(form.bedrooms),
+      bathrooms: isPlotForm ? 0 : Number(form.bathrooms),
       areaSqFt: Number(form.areaSqFt),
+      plotTypes: form.plotTypes,
+      totalAcres: form.totalAcres,
+      totalPlots: form.totalPlots,
       propertyType: form.propertyType,
       status: form.status,
       featured: form.featured,
@@ -807,8 +825,22 @@ export function AdminDashboard({
                         {property.faqs.length} FAQs &middot;{" "}
                         {property.googleReviews.length} Reviews
                         <div className="text-[11px] text-slate-400">
-                          {property.bedrooms} Bd &middot; {property.bathrooms} Ba &middot;{" "}
-                          {formatArea(property.areaSqFt)}
+                          {isPlotOrLandProject(
+                            property.category,
+                            property.plotTypes,
+                            property.totalAcres
+                          ) ? (
+                            <>
+                              {property.plotTypes || "Approved Plots"} &middot;{" "}
+                              {property.totalAcres || formatArea(property.areaSqFt)}
+                            </>
+                          ) : (
+                            <>
+                              {property.bedrooms} Bd &middot;{" "}
+                              {property.bathrooms} Ba &middot;{" "}
+                              {formatArea(property.areaSqFt)}
+                            </>
+                          )}
                         </div>
                       </td>
                       <td className="px-4 py-4">
@@ -1492,9 +1524,23 @@ export function AdminDashboard({
                       </label>
                       <select
                         value={form.category}
-                        onChange={(e) =>
-                          setForm({ ...form, category: e.target.value })
-                        }
+                        onChange={(e) => {
+                          const nextCategory = e.target.value;
+                          setForm({
+                            ...form,
+                            category: nextCategory,
+                            bedrooms: isPlotOrLandCategory(nextCategory)
+                              ? "0"
+                              : form.bedrooms === "0"
+                              ? "3"
+                              : form.bedrooms,
+                            bathrooms: isPlotOrLandCategory(nextCategory)
+                              ? "0"
+                              : form.bathrooms === "0"
+                              ? "2"
+                              : form.bathrooms,
+                          });
+                        }}
                         className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-[#086FB3] focus:outline-none"
                       >
                         <option value="Residential">Residential</option>
@@ -1504,16 +1550,20 @@ export function AdminDashboard({
                         <option value="Apartment">Apartment</option>
                         <option value="Farm House">Farm House</option>
                         <option value="Plot / Land">Plot / Land</option>
+                        <option value="Commercial Plots / Land">
+                          Commercial Plots / Land
+                        </option>
                         <option value="Commercial">Commercial</option>
                         <option value="Agricultural Land">
                           Agricultural Land
                         </option>
+                        <option value="Farm Land">Farm Land</option>
                       </select>
                     </div>
 
                     <div>
                       <label className="mb-1 block text-xs font-semibold text-slate-700">
-                        Price *
+                        Price (₹) *
                       </label>
                       <input
                         type="number"
@@ -1523,7 +1573,7 @@ export function AdminDashboard({
                         onChange={(e) =>
                           setForm({ ...form, price: e.target.value })
                         }
-                        placeholder="450000"
+                        placeholder="1000000"
                         className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm focus:border-[#086FB3] focus:bg-white focus:outline-none"
                       />
                     </div>
@@ -1568,54 +1618,136 @@ export function AdminDashboard({
                       </div>
                     </div>
 
-                    <div>
-                      <label className="mb-1 block text-xs font-semibold text-slate-700">
-                        Bedrooms *
-                      </label>
-                      <input
-                        type="number"
-                        min={0}
-                        required
-                        value={form.bedrooms}
-                        onChange={(e) =>
-                          setForm({ ...form, bedrooms: e.target.value })
-                        }
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm focus:border-[#086FB3] focus:bg-white focus:outline-none"
-                      />
-                    </div>
+                    {isPlotOrLandCategory(form.category) ? (
+                      <>
+                        <div>
+                          <label className="mb-1 block text-xs font-semibold text-slate-700">
+                            Plot Types *
+                          </label>
+                          <input
+                            type="text"
+                            value={form.plotTypes}
+                            onChange={(e) =>
+                              setForm({ ...form, plotTypes: e.target.value })
+                            }
+                            placeholder="e.g. DTCP Approved Residential Plots"
+                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm focus:border-[#086FB3] focus:bg-white focus:outline-none"
+                          />
+                        </div>
 
-                    <div>
-                      <label className="mb-1 block text-xs font-semibold text-slate-700">
-                        Bathrooms *
-                      </label>
-                      <input
-                        type="number"
-                        min={0}
-                        step="0.5"
-                        required
-                        value={form.bathrooms}
-                        onChange={(e) =>
-                          setForm({ ...form, bathrooms: e.target.value })
-                        }
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm focus:border-[#086FB3] focus:bg-white focus:outline-none"
-                      />
-                    </div>
+                        <div>
+                          <label className="mb-1 block text-xs font-semibold text-slate-700">
+                            Total Acres *
+                          </label>
+                          <input
+                            type="text"
+                            value={form.totalAcres}
+                            onChange={(e) =>
+                              setForm({ ...form, totalAcres: e.target.value })
+                            }
+                            placeholder="e.g. 12.5 Acres"
+                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm focus:border-[#086FB3] focus:bg-white focus:outline-none"
+                          />
+                        </div>
 
-                    <div>
-                      <label className="mb-1 block text-xs font-semibold text-slate-700">
-                        Area (sq ft) *
-                      </label>
-                      <input
-                        type="number"
-                        min={1}
-                        required
-                        value={form.areaSqFt}
-                        onChange={(e) =>
-                          setForm({ ...form, areaSqFt: e.target.value })
-                        }
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm focus:border-[#086FB3] focus:bg-white focus:outline-none"
-                      />
-                    </div>
+                        <div>
+                          <label className="mb-1 block text-xs font-semibold text-slate-700">
+                            Total Plots / Units
+                          </label>
+                          <input
+                            type="text"
+                            value={form.totalPlots}
+                            onChange={(e) =>
+                              setForm({ ...form, totalPlots: e.target.value })
+                            }
+                            placeholder="e.g. 150 Plots"
+                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm focus:border-[#086FB3] focus:bg-white focus:outline-none"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="mb-1 block text-xs font-semibold text-slate-700">
+                            Starting Plot Area (sq ft) *
+                          </label>
+                          <input
+                            type="number"
+                            min={1}
+                            required
+                            value={form.areaSqFt}
+                            onChange={(e) =>
+                              setForm({ ...form, areaSqFt: e.target.value })
+                            }
+                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm focus:border-[#086FB3] focus:bg-white focus:outline-none"
+                          />
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div>
+                          <label className="mb-1 block text-xs font-semibold text-slate-700">
+                            Bedrooms *
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            required
+                            value={form.bedrooms}
+                            onChange={(e) =>
+                              setForm({ ...form, bedrooms: e.target.value })
+                            }
+                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm focus:border-[#086FB3] focus:bg-white focus:outline-none"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="mb-1 block text-xs font-semibold text-slate-700">
+                            Bathrooms *
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            step="0.5"
+                            required
+                            value={form.bathrooms}
+                            onChange={(e) =>
+                              setForm({ ...form, bathrooms: e.target.value })
+                            }
+                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm focus:border-[#086FB3] focus:bg-white focus:outline-none"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="mb-1 block text-xs font-semibold text-slate-700">
+                            Area (sq ft) *
+                          </label>
+                          <input
+                            type="number"
+                            min={1}
+                            required
+                            value={form.areaSqFt}
+                            onChange={(e) =>
+                              setForm({ ...form, areaSqFt: e.target.value })
+                            }
+                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm focus:border-[#086FB3] focus:bg-white focus:outline-none"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="mb-1 block text-xs font-semibold text-slate-700">
+                            Total Acres (Optional)
+                          </label>
+                          <input
+                            type="text"
+                            value={form.totalAcres}
+                            onChange={(e) =>
+                              setForm({ ...form, totalAcres: e.target.value })
+                            }
+                            placeholder="e.g. 5 Acres gated layout"
+                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm focus:border-[#086FB3] focus:bg-white focus:outline-none"
+                          />
+                        </div>
+                      </>
+                    )}
 
                     <div className="flex items-end pb-2">
                       <label className="inline-flex items-center gap-2 text-sm font-semibold text-[#0F2942]">

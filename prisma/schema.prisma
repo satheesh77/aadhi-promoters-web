@@ -32,6 +32,9 @@ model Property {
   bedrooms          Int
   bathrooms         Float
   areaSqFt          Int
+  plotTypes         String         @default("")
+  totalAcres        String         @default("")
+  totalPlots        String         @default("")
   propertyType      PropertyType
   status            PropertyStatus @default(Available)
   featured          Boolean        @default(false)
