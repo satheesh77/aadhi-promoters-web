@@ -66,12 +66,12 @@ export function FloatingWhatsAppChat({
     `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 
   return (
-    <div className="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2.5">
+    <div className="fixed right-3 top-1/2 z-40 -translate-y-1/2 sm:right-4">
       {open && (
         <div
           role="dialog"
           aria-label="WhatsApp property selector"
-          className="w-[310px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-[#0F2942]/20 sm:w-[336px]"
+          className="absolute right-full top-1/2 mr-3 w-[300px] max-w-[calc(100vw-5.25rem)] -translate-y-1/2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-[#0F2942]/20 sm:w-[336px]"
         >
           <div className="flex items-center justify-between bg-[#075E54] px-4 py-3 text-white">
             <div className="flex items-center gap-2.5">
