@@ -3,6 +3,7 @@ import { getCurrentAdmin, isPrimaryAdmin } from "@/lib/admin-auth";
 import { serializeBlogPost } from "@/lib/content";
 import { prisma } from "@/lib/prisma";
 import { parseFaqs, slugifyText } from "@/lib/properties";
+import { revalidateSitePages } from "@/lib/revalidate-site";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -76,6 +77,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     }
 
     const updated = await prisma.blogPost.update({ where: { id }, data });
+    revalidateSitePages([`/blog/${updated.slug}`]);
     return NextResponse.json({ data: serializeBlogPost(updated) });
   } catch (error) {
     console.error("PATCH /api/admin/blogs/[id] error:", error);
@@ -104,6 +106,7 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
 
     const { id } = await context.params;
     await prisma.blogPost.delete({ where: { id } });
+    revalidateSitePages();
     return NextResponse.json({ deleted: true, id });
   } catch (error) {
     console.error("DELETE /api/admin/blogs/[id] error:", error);

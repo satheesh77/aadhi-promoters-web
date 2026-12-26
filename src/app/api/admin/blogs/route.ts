@@ -3,6 +3,7 @@ import { getCurrentAdmin, isPrimaryAdmin } from "@/lib/admin-auth";
 import { getBlogPosts, serializeBlogPost } from "@/lib/content";
 import { prisma } from "@/lib/prisma";
 import { parseFaqs, slugifyText } from "@/lib/properties";
+import { revalidateSitePages } from "@/lib/revalidate-site";
 
 export async function GET() {
   try {
@@ -95,6 +96,8 @@ export async function POST(request: NextRequest) {
         faqs: parseFaqs(body.faqs ?? []) as unknown as object[],
       },
     });
+
+    revalidateSitePages([`/blog/${created.slug}`]);
 
     return NextResponse.json(
       { data: serializeBlogPost(created) },

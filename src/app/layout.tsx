@@ -14,6 +14,8 @@ import { INDEX_FOLLOW_ROBOTS, SITE_BASE_URL } from "@/lib/seo";
 import { getSiteSettings } from "@/lib/site-settings";
 import "./globals.css";
 
+export const dynamic = "force-dynamic";
+
 const poppins = localFont({
   src: [
     { path: "./fonts/poppins-400.woff2", weight: "400", style: "normal" },

@@ -190,6 +190,10 @@ export function AdminDashboard({
   const [uploadingImages, setUploadingImages] = useState(false);
   const [imageUrlInput, setImageUrlInput] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
+  const [propertyBanner, setPropertyBanner] = useState<{
+    title: string;
+    href: string;
+  } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   // Website-Wide SEO & Content state
@@ -362,8 +366,27 @@ export function AdminDashboard({
 
   const handleSaveProperty = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaving(true);
     setFormError(null);
+
+    const priceNum = Number(form.price);
+    const areaNum = Number(form.areaSqFt);
+    if (
+      !form.title.trim() ||
+      !form.location.trim() ||
+      !Number.isFinite(priceNum) ||
+      priceNum <= 0 ||
+      !Number.isInteger(areaNum) ||
+      areaNum <= 0 ||
+      !form.description.trim()
+    ) {
+      setModalSection("basic");
+      setFormError(
+        "Please complete Title, Location, Price, Area, and Overview Description in Basic Details."
+      );
+      return;
+    }
+
+    setSaving(true);
 
     const isPlotForm = isPlotOrLandCategory(form.category);
     const payload = {
@@ -436,6 +459,10 @@ export function AdminDashboard({
         setProperties((prev) => [saved, ...prev]);
       }
       setModalOpen(false);
+      setPropertyBanner({
+        title: saved.title,
+        href: `/properties/${saved.slug || saved.id}`,
+      });
       window.dispatchEvent(new Event("aadhi-properties-updated"));
       router.refresh();
     } catch (err) {
@@ -953,6 +980,33 @@ export function AdminDashboard({
       {/* TAB 1: PROPERTIES CRUD */}
       {activeTab === "properties" && (
         <div className="space-y-4">
+          {propertyBanner && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-900">
+              <span>
+                Published &ldquo;{propertyBanner.title}&rdquo; — live at{" "}
+                <code>{propertyBanner.href}</code>
+              </span>
+              <div className="flex items-center gap-2">
+                <Link
+                  href={propertyBanner.href}
+                  target="_blank"
+                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-800"
+                >
+                  Open Live Page
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setPropertyBanner(null)}
+                  className="rounded p-1 text-emerald-700 hover:bg-emerald-100"
+                  aria-label="Dismiss notice"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="relative max-w-md">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
@@ -1904,6 +1958,7 @@ export function AdminDashboard({
             </div>
 
             <form
+              noValidate
               onSubmit={handleSaveProperty}
               className="flex flex-1 flex-col overflow-hidden"
             >

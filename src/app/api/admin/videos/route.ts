@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentAdmin, isPrimaryAdmin } from "@/lib/admin-auth";
 import { getCustomerReviewVideos, serializeVideo } from "@/lib/content";
 import { prisma } from "@/lib/prisma";
+import { revalidateSitePages } from "@/lib/revalidate-site";
 import { getYouTubeEmbedUrl } from "@/lib/youtube";
 
 export async function GET() {
@@ -69,6 +70,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    revalidateSitePages();
     return NextResponse.json({ data: serializeVideo(created) }, { status: 201 });
   } catch (error) {
     console.error("POST /api/admin/videos error:", error);

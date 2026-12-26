@@ -190,6 +190,16 @@ const globalForDb = globalThis as unknown as {
 async function initDatabase(): Promise<void> {
   try {
     mkdirSync(path.join(process.cwd(), "prisma"), { recursive: true });
+    const dbUrl = process.env.DATABASE_URL?.trim() || "";
+    if (dbUrl.startsWith("file:")) {
+      const rawPath = dbUrl.slice(5).split("?")[0];
+      if (rawPath && rawPath !== ":memory:") {
+        const resolved = path.isAbsolute(rawPath)
+          ? rawPath
+          : path.resolve(process.cwd(), "prisma", rawPath);
+        mkdirSync(path.dirname(resolved), { recursive: true });
+      }
+    }
   } catch {
     // Ignore if directory already exists or is read-only
   }

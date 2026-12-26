@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { PropertyStatus, PropertyType } from "@prisma/client";
 import { getCurrentAdmin, isPrimaryAdmin } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
+import { revalidateSitePages } from "@/lib/revalidate-site";
 import {
   getPropertyById,
   parseFaqs,
@@ -77,7 +78,11 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       data.category = body.category.trim();
 
     if (typeof body.slug === "string") {
-      const normalized = slugifyText(body.slug);
+      const strippedSlug = body.slug
+        .trim()
+        .replace(/^https?:\/\/[^/]+/i, "")
+        .replace(/^\/?properties\//i, "");
+      const normalized = slugifyText(strippedSlug);
       if (normalized) {
         const conflict = await prisma.property.findFirst({
           where: { slug: normalized, NOT: { id } },
@@ -158,6 +163,13 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       data,
     });
 
+    revalidateSitePages([
+      `/properties/${updated.slug || updated.id}`,
+      "/properties/residential",
+      "/properties/commercial",
+      "/properties/more",
+    ]);
+
     return NextResponse.json({ data: serializeProperty(updated) });
   } catch (error) {
     console.error("PATCH /api/properties/[id] error:", error);
@@ -195,6 +207,7 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
     }
 
     await prisma.property.delete({ where: { id } });
+    revalidateSitePages([`/properties/${existing.slug || existing.id}`]);
     return NextResponse.json({ deleted: true, id });
   } catch (error) {
     console.error("DELETE /api/properties/[id] error:", error);

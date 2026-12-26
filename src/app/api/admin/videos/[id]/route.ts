@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentAdmin, isPrimaryAdmin } from "@/lib/admin-auth";
 import { serializeVideo } from "@/lib/content";
 import { prisma } from "@/lib/prisma";
+import { revalidateSitePages } from "@/lib/revalidate-site";
 import { getYouTubeEmbedUrl } from "@/lib/youtube";
 
 interface RouteContext {
@@ -55,6 +56,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       where: { id },
       data,
     });
+    revalidateSitePages();
     return NextResponse.json({ data: serializeVideo(updated) });
   } catch (error) {
     console.error("PATCH /api/admin/videos/[id] error:", error);
@@ -83,6 +85,7 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
 
     const { id } = await context.params;
     await prisma.customerReviewVideo.delete({ where: { id } });
+    revalidateSitePages();
     return NextResponse.json({ deleted: true, id });
   } catch (error) {
     console.error("DELETE /api/admin/videos/[id] error:", error);

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentAdmin, isPrimaryAdmin } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
+import { revalidateSitePages } from "@/lib/revalidate-site";
 import { getSiteSettings } from "@/lib/site-settings";
 
 export async function GET() {
@@ -73,6 +74,8 @@ export async function PATCH(request: NextRequest) {
       update: data,
       create: { id: "default", ...data },
     });
+
+    revalidateSitePages();
 
     return NextResponse.json({
       data: {

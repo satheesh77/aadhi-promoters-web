@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { PropertyStatus, PropertyType } from "@prisma/client";
 import { getCurrentAdmin } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
+import { revalidateSitePages } from "@/lib/revalidate-site";
 import {
   getProperties,
   parseFaqs,
@@ -103,8 +104,13 @@ export async function POST(request: NextRequest) {
       typeof body.category === "string" && body.category.trim().length > 0
         ? body.category.trim()
         : "Residential";
-    const rawSlug = typeof body.slug === "string" ? slugifyText(body.slug) : "";
-    const slug = rawSlug.length > 0 ? rawSlug : null;
+    const rawInputSlug =
+      typeof body.slug === "string" ? body.slug.trim() : "";
+    const strippedSlug = rawInputSlug
+      .replace(/^https?:\/\/[^/]+/i, "")
+      .replace(/^\/?properties\//i, "");
+    const baseSlug = slugifyText(strippedSlug || title);
+    let slug: string | null = baseSlug.length > 0 ? baseSlug : null;
     const propertyCode =
       typeof body.propertyCode === "string" ? body.propertyCode.trim() : "";
 
@@ -173,10 +179,13 @@ export async function POST(request: NextRequest) {
     if (slug) {
       const conflict = await prisma.property.findUnique({ where: { slug } });
       if (conflict) {
-        return NextResponse.json(
-          { error: `SEO slug "${slug}" is already used by another property.` },
-          { status: 409 }
-        );
+        if (strippedSlug.length > 0) {
+          return NextResponse.json(
+            { error: `SEO slug "${slug}" is already used by another property.` },
+            { status: 409 }
+          );
+        }
+        slug = `${slug}-${Date.now().toString().slice(-4)}`;
       }
     }
 
@@ -213,6 +222,13 @@ export async function POST(request: NextRequest) {
         faqs: faqs as unknown as object[],
       },
     });
+
+    revalidateSitePages([
+      `/properties/${created.slug || created.id}`,
+      "/properties/residential",
+      "/properties/commercial",
+      "/properties/more",
+    ]);
 
     return NextResponse.json(
       { data: serializeProperty(created) },
