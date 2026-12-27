@@ -114,7 +114,7 @@ export function ContactForm({ defaultInterest }: ContactFormProps) {
             required
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            placeholder="+91 85088 88088"
+            placeholder="+91 85088 88688"
             className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-[#0F2942] focus:border-[#086FB3] focus:bg-white focus:outline-none"
           />
         </div>

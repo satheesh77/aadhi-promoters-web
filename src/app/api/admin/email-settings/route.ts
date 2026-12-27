@@ -129,7 +129,7 @@ export async function POST() {
     const result = await sendInquiryEmail({
       id: `test-${Date.now()}`,
       name: "Website Test Lead",
-      phone: "+91 85088 88088",
+      phone: "+91 85088 88688",
       email: admin.email,
       interest: "Enquiry Email Verification",
       message:

@@ -87,7 +87,7 @@ export const HEADER_NAV_ITEMS: HeaderNavItem[] = [
 export const BRAND_CONTACT = {
   company: "Aadhi Promotors",
   tagline: "DTCP & RERA Approved Plots, Villas & Homes",
-  phone: "+91 85088 88088",
+  phone: "+91 85088 88688",
   secondaryPhone: "+91 85088 88688",
   email: "support@aadhipromotors.com",
   address:

@@ -7,7 +7,7 @@ import { INDEX_FOLLOW_ROBOTS } from "@/lib/seo";
 export const metadata: Metadata = {
   title: "Contact Us — Schedule a Property Site Visit | Aadhi Promoters",
   description:
-    "Contact Aadhi Promoters in Vedapatti, Coimbatore at +91 85088 88088 or book a guided site visit for plots, villas, and homes.",
+    "Contact Aadhi Promoters in Vedapatti, Coimbatore at +91 85088 88688 or book a guided site visit for plots, villas, and homes.",
   alternates: { canonical: "/contact" },
   robots: INDEX_FOLLOW_ROBOTS,
 };
@@ -68,10 +68,15 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
                   >
                     {BRAND_CONTACT.phone}
                   </a>
-                  <br />
-                  <span className="text-slate-500">
-                    {BRAND_CONTACT.secondaryPhone}
-                  </span>
+                  {BRAND_CONTACT.secondaryPhone &&
+                    BRAND_CONTACT.secondaryPhone !== BRAND_CONTACT.phone && (
+                      <>
+                        <br />
+                        <span className="text-slate-500">
+                          {BRAND_CONTACT.secondaryPhone}
+                        </span>
+                      </>
+                    )}
                 </p>
               </div>
             </div>
