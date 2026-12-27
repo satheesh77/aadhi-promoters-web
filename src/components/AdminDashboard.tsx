@@ -190,6 +190,13 @@ export function AdminDashboard({
   const [saving, setSaving] = useState(false);
   const [uploadingImages, setUploadingImages] = useState(false);
   const [imageUrlInput, setImageUrlInput] = useState("");
+  const [brokenImageUrls, setBrokenImageUrls] = useState<
+    Record<string, boolean>
+  >({});
+  const [uploadFeedback, setUploadFeedback] = useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [propertyBanner, setPropertyBanner] = useState<{
     title: string;
@@ -259,6 +266,8 @@ export function AdminDashboard({
     setEditingId(null);
     setForm(EMPTY_FORM);
     setImageUrlInput("");
+    setBrokenImageUrls({});
+    setUploadFeedback(null);
     setModalSection("basic");
     setFormError(null);
     setModalOpen(true);
@@ -274,28 +283,72 @@ export function AdminDashboard({
     if (!files || files.length === 0) return;
     setUploadingImages(true);
     setFormError(null);
+    setUploadFeedback(null);
     try {
-      const fd = new FormData();
-      Array.from(files).forEach((file) => fd.append("files", file));
+      const uploadedUrls: string[] = [];
+      for (const file of Array.from(files)) {
+        const fd = new FormData();
+        fd.append("files", file);
 
-      const res = await fetch("/api/admin/upload", {
-        method: "POST",
-        body: fd,
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || "Image upload failed.");
+        const res = await fetch("/api/admin/upload", {
+          method: "POST",
+          body: fd,
+        });
+        const rawText = await res.text();
+        let json: { urls?: string[]; error?: string } = {};
+        try {
+          json = JSON.parse(rawText);
+        } catch {
+          throw new Error(
+            `Upload failed (${res.status}). Check image size/format or re-sign in to /admin.`
+          );
+        }
+        if (!res.ok) {
+          throw new Error(json.error || `Image upload failed (${res.status}).`);
+        }
+        if (Array.isArray(json.urls)) {
+          uploadedUrls.push(...json.urls);
+        }
       }
-      const current = getFormImageList(form.imagesText);
-      const next = [...current, ...(json.urls as string[])];
-      setForm((prev) => ({ ...prev, imagesText: next.join("\n") }));
-    } catch (err) {
-      setFormError(
-        err instanceof Error ? err.message : "Failed to upload images."
+
+      const validExisting = getFormImageList(form.imagesText).filter(
+        (url) => !brokenImageUrls[url]
       );
+      const next = [...validExisting, ...uploadedUrls];
+      setForm((prev) => ({ ...prev, imagesText: next.join("\n") }));
+      setBrokenImageUrls((prev) => {
+        const updated = { ...prev };
+        validExisting.forEach((url) => delete updated[url]);
+        uploadedUrls.forEach((url) => delete updated[url]);
+        return updated;
+      });
+      setUploadFeedback({
+        type: "ok",
+        text: `Uploaded ${uploadedUrls.length} image(s). Click "${
+          editingId ? "Save Property & SEO" : "Publish Property"
+        }" below to publish them live.`,
+      });
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Failed to upload images.";
+      setFormError(msg);
+      setUploadFeedback({ type: "err", text: msg });
     } finally {
       setUploadingImages(false);
     }
+  };
+
+  const handleRemoveBrokenImages = () => {
+    const valid = getFormImageList(form.imagesText).filter(
+      (url) => !brokenImageUrls[url]
+    );
+    setForm((prev) => ({ ...prev, imagesText: valid.join("\n") }));
+    setBrokenImageUrls({});
+  };
+
+  const handleClearAllImages = () => {
+    setForm((prev) => ({ ...prev, imagesText: "" }));
+    setBrokenImageUrls({});
   };
 
   const handleAddImageUrl = () => {
@@ -360,6 +413,9 @@ export function AdminDashboard({
       videoUrlsText: property.videoUrls.join("\n"),
       faqs: property.faqs,
     });
+    setImageUrlInput("");
+    setBrokenImageUrls({});
+    setUploadFeedback(null);
     setModalSection("basic");
     setFormError(null);
     setModalOpen(true);
@@ -2269,10 +2325,42 @@ export function AdminDashboard({
                         <label className="text-xs font-semibold text-slate-700">
                           Property Photos (Upload Images or Add URLs)
                         </label>
-                        <span className="text-[11px] text-slate-400">
-                          {getFormImageList(form.imagesText).length} photo(s) attached
-                        </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {Object.values(brokenImageUrls).some(Boolean) && (
+                            <button
+                              type="button"
+                              onClick={handleRemoveBrokenImages}
+                              className="rounded-lg border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-[#C9342B] hover:bg-rose-100"
+                            >
+                              Remove Missing Photos
+                            </button>
+                          )}
+                          {getFormImageList(form.imagesText).length > 0 && (
+                            <button
+                              type="button"
+                              onClick={handleClearAllImages}
+                              className="rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"
+                            >
+                              Clear All
+                            </button>
+                          )}
+                          <span className="text-[11px] text-slate-400">
+                            {getFormImageList(form.imagesText).length} photo(s) attached
+                          </span>
+                        </div>
                       </div>
+
+                      {uploadFeedback && (
+                        <div
+                          className={`rounded-xl border px-3.5 py-2 text-xs font-semibold ${
+                            uploadFeedback.type === "ok"
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                              : "border-rose-200 bg-rose-50 text-[#C9342B]"
+                          }`}
+                        >
+                          {uploadFeedback.text}
+                        </div>
+                      )}
 
                       {/* Upload Files Dropzone / Button */}
                       <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#086FB3]/40 bg-sky-50/40 px-4 py-5 text-center transition-colors hover:border-[#086FB3] hover:bg-sky-50">
@@ -2336,46 +2424,77 @@ export function AdminDashboard({
                       {/* Thumbnail Preview Grid */}
                       {getFormImageList(form.imagesText).length > 0 && (
                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                          {getFormImageList(form.imagesText).map((url, idx) => (
-                            <div
-                              key={`${url}-${idx}`}
-                              className="group relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100"
-                            >
-                              <div className="relative aspect-[16/10] w-full">
-                                <Image
-                                  src={url}
-                                  alt={`Property preview ${idx + 1}`}
-                                  fill
-                                  unoptimized
-                                  sizes="220px"
-                                  className="object-cover"
-                                />
-                              </div>
-                              <div className="flex items-center justify-between gap-1 bg-white px-2 py-1.5 text-[11px]">
-                                {idx === 0 ? (
-                                  <span className="rounded bg-[#086FB3]/10 px-1.5 py-0.5 font-bold text-[#086FB3]">
-                                    Cover
-                                  </span>
-                                ) : (
+                          {getFormImageList(form.imagesText).map((url, idx) => {
+                            const isBroken = Boolean(brokenImageUrls[url]);
+                            return (
+                              <div
+                                key={`${url}-${idx}`}
+                                className={`group relative overflow-hidden rounded-xl border ${
+                                  isBroken
+                                    ? "border-rose-300 bg-rose-50/70"
+                                    : "border-slate-200 bg-slate-100"
+                                }`}
+                              >
+                                <div className="relative aspect-[16/10] w-full">
+                                  <Image
+                                    src={url}
+                                    alt={`Property preview ${idx + 1}`}
+                                    fill
+                                    unoptimized
+                                    sizes="220px"
+                                    onError={() =>
+                                      setBrokenImageUrls((prev) => ({
+                                        ...prev,
+                                        [url]: true,
+                                      }))
+                                    }
+                                    onLoad={() =>
+                                      setBrokenImageUrls((prev) => {
+                                        if (!prev[url]) return prev;
+                                        const next = { ...prev };
+                                        delete next[url];
+                                        return next;
+                                      })
+                                    }
+                                    className="object-cover"
+                                  />
+                                  {isBroken && (
+                                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-rose-50/90 p-2 text-center">
+                                      <span className="rounded bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-[#C9342B]">
+                                        Image Missing (404)
+                                      </span>
+                                      <span className="mt-1 text-[10px] text-rose-700">
+                                        Remove &amp; re-upload
+                                      </span>
+                                    </div>
+                                  )}
+                                </div>
+                                <div className="flex items-center justify-between gap-1 bg-white px-2 py-1.5 text-[11px]">
+                                  {idx === 0 ? (
+                                    <span className="rounded bg-[#086FB3]/10 px-1.5 py-0.5 font-bold text-[#086FB3]">
+                                      Cover
+                                    </span>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSetCoverImage(idx)}
+                                      className="font-semibold text-slate-500 hover:text-[#086FB3]"
+                                    >
+                                      Set Cover
+                                    </button>
+                                  )}
                                   <button
                                     type="button"
-                                    onClick={() => handleSetCoverImage(idx)}
-                                    className="font-semibold text-slate-500 hover:text-[#086FB3]"
+                                    onClick={() => handleRemoveImage(idx)}
+                                    title="Remove image"
+                                    className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-[#C9342B]"
                                   >
-                                    Set Cover
+                                    <Trash2 className="h-3.5 w-3.5" />
                                   </button>
-                                )}
-                                <button
-                                  type="button"
-                                  onClick={() => handleRemoveImage(idx)}
-                                  title="Remove image"
-                                  className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-[#C9342B]"
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </button>
+                                </div>
                               </div>
-                            </div>
-                          ))}
+                            );
+                          })}
                         </div>
                       )}
                     </div>

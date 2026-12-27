@@ -14,12 +14,15 @@ export function getPersistentUploadDirs(): string[] {
   const dbUrl = process.env.DATABASE_URL?.trim() || "";
   if (dbUrl.startsWith("file:")) {
     const rawPath = dbUrl.slice(5).split("?")[0];
-    if (rawPath && rawPath !== ":memory:" && path.isAbsolute(rawPath)) {
-      dirs.push(path.join(path.dirname(rawPath), "aadhi-uploads", "properties"));
+    if (rawPath && rawPath !== ":memory:") {
+      const resolvedPath = path.isAbsolute(rawPath)
+        ? rawPath
+        : path.resolve(process.cwd(), rawPath);
+      dirs.push(path.join(path.dirname(resolvedPath), "aadhi-uploads", "properties"));
     }
   }
   dirs.push(path.join(process.cwd(), "public", "uploads", "properties"));
-  return dirs;
+  return Array.from(new Set(dirs));
 }
 
 export function getPrimaryUploadDir(): string {

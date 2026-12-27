@@ -3,7 +3,7 @@ import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentAdmin } from "@/lib/admin-auth";
-import { getPrimaryUploadDir } from "@/lib/uploads";
+import { getPersistentUploadDirs } from "@/lib/uploads";
 
 const ALLOWED_EXTENSIONS: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -15,6 +15,26 @@ const ALLOWED_EXTENSIONS: Record<string, string> = {
 };
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB per image
+
+async function writeToFirstWritableDir(
+  dirs: string[],
+  fileName: string,
+  buffer: Buffer
+) {
+  let lastError: unknown = null;
+  for (const dir of dirs) {
+    try {
+      await mkdir(dir, { recursive: true });
+      await writeFile(path.join(dir, fileName), buffer);
+      return;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError instanceof Error
+    ? lastError
+    : new Error("No writable upload directory available.");
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -39,9 +59,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const uploadDir = getPrimaryUploadDir();
-    await mkdir(uploadDir, { recursive: true });
-
+    const uploadDirs = getPersistentUploadDirs();
     const uploadedUrls: string[] = [];
 
     for (const file of rawFiles) {
@@ -82,9 +100,8 @@ export async function POST(request: NextRequest) {
         .slice(0, 40) || "property";
 
       const fileName = `${Date.now()}-${randomBytes(4).toString("hex")}-${baseName}.${ext}`;
-      const targetPath = path.join(uploadDir, fileName);
       const buffer = Buffer.from(await file.arrayBuffer());
-      await writeFile(targetPath, buffer);
+      await writeToFirstWritableDir(uploadDirs, fileName, buffer);
 
       uploadedUrls.push(`/api/uploads/properties/${fileName}`);
     }
