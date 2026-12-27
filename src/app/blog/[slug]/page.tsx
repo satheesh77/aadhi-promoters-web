@@ -170,10 +170,7 @@ export default async function BlogDetailPage({ params }: BlogDetailPageProps) {
               alt={displayH1}
               fill
               priority
-              unoptimized={
-                post.coverImage.startsWith("http") &&
-                !post.coverImage.includes("images.unsplash.com")
-              }
+              unoptimized
               sizes="(max-width: 1024px) 100vw, 896px"
               className="object-cover"
             />

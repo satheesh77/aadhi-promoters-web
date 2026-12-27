@@ -41,10 +41,7 @@ export function PropertyCard({ property }: PropertyCardProps) {
             src={coverImage}
             alt={property.title}
             fill
-            unoptimized={
-              coverImage.startsWith("http") &&
-              !coverImage.includes("images.unsplash.com")
-            }
+            unoptimized
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
             className={`object-cover transition-transform duration-500 group-hover:scale-105 ${
               isSold ? "grayscale-[35%] opacity-90" : ""

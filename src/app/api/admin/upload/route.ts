@@ -3,6 +3,7 @@ import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentAdmin } from "@/lib/admin-auth";
+import { getPrimaryUploadDir } from "@/lib/uploads";
 
 const ALLOWED_EXTENSIONS: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -38,7 +39,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const uploadDir = path.join(process.cwd(), "public", "uploads", "properties");
+    const uploadDir = getPrimaryUploadDir();
     await mkdir(uploadDir, { recursive: true });
 
     const uploadedUrls: string[] = [];
@@ -85,7 +86,7 @@ export async function POST(request: NextRequest) {
       const buffer = Buffer.from(await file.arrayBuffer());
       await writeFile(targetPath, buffer);
 
-      uploadedUrls.push(`/uploads/properties/${fileName}`);
+      uploadedUrls.push(`/api/uploads/properties/${fileName}`);
     }
 
     return NextResponse.json({ urls: uploadedUrls }, { status: 201 });

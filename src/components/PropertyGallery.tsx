@@ -23,10 +23,7 @@ export function PropertyGallery({ title, images }: PropertyGalleryProps) {
             alt={`${title} - photo ${selectedIndex + 1}`}
             fill
             priority
-            unoptimized={
-              activeUrl.startsWith("http") &&
-              !activeUrl.includes("images.unsplash.com")
-            }
+            unoptimized
             sizes="(max-width: 1024px) 100vw, 66vw"
             className="object-cover"
             onError={() =>
@@ -58,10 +55,7 @@ export function PropertyGallery({ title, images }: PropertyGalleryProps) {
                   src={url}
                   alt={`${title} thumbnail ${idx + 1}`}
                   fill
-                  unoptimized={
-                    url.startsWith("http") &&
-                    !url.includes("images.unsplash.com")
-                  }
+                  unoptimized
                   sizes="200px"
                   className="object-cover"
                   onError={() =>
