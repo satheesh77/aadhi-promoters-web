@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { MapPin, Plus, Trash2, Video } from "lucide-react";
 import { getYouTubeEmbedUrl } from "@/lib/youtube";
@@ -10,6 +11,7 @@ interface AdminVideosManagerProps {
 }
 
 export function AdminVideosManager({ initialVideos }: AdminVideosManagerProps) {
+  const router = useRouter();
   const [videos, setVideos] = useState<CustomerReviewVideoDTO[]>(initialVideos);
   const [title, setTitle] = useState("");
   const [customerName, setCustomerName] = useState("");
@@ -48,6 +50,7 @@ export function AdminVideosManager({ initialVideos }: AdminVideosManagerProps) {
       setCustomerName("");
       setProjectLocation("");
       setYoutubeUrl("");
+      router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save video.");
     } finally {
@@ -61,6 +64,7 @@ export function AdminVideosManager({ initialVideos }: AdminVideosManagerProps) {
       const res = await fetch(`/api/admin/videos/${id}`, { method: "DELETE" });
       if (res.ok) {
         setVideos((prev) => prev.filter((v) => v.id !== id));
+        router.refresh();
       }
     } finally {
       setBusyId(null);

@@ -49,6 +49,7 @@ import {
   isPlotOrLandCategory,
   isPlotOrLandProject,
 } from "@/lib/format";
+import { getYouTubeEmbedUrl } from "@/lib/youtube";
 import type { BlogPostDTO, CustomerReviewVideoDTO } from "@/types/content";
 import type { EmailConfigPublicDTO } from "@/lib/mailer";
 import type { InquiryDTO, InquiryStatus } from "@/types/inquiry";
@@ -2391,6 +2392,35 @@ export function AdminDashboard({
                           setForm({ ...form, description: e.target.value })
                         }
                         className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm focus:border-[#086FB3] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                        <label className="text-xs font-semibold text-slate-700">
+                          YouTube Customer Review / Walkthrough Video Links
+                          (Optional — one URL per line)
+                        </label>
+                        {form.videoUrlsText.trim() && (
+                          <span className="text-[11px] font-semibold text-emerald-700">
+                            {
+                              form.videoUrlsText
+                                .split(/\r?\n|,/)
+                                .map((u) => getYouTubeEmbedUrl(u.trim()))
+                                .filter(Boolean).length
+                            }{" "}
+                            valid YouTube video(s)
+                          </span>
+                        )}
+                      </div>
+                      <textarea
+                        rows={2}
+                        value={form.videoUrlsText}
+                        onChange={(e) =>
+                          setForm({ ...form, videoUrlsText: e.target.value })
+                        }
+                        placeholder="https://www.youtube.com/watch?v=...&#10;https://youtu.be/..."
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 font-mono text-xs focus:border-[#086FB3] focus:bg-white focus:outline-none"
                       />
                     </div>
                   </div>

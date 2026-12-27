@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   Edit3,
@@ -56,6 +57,7 @@ const EMPTY_BLOG_FORM: BlogFormState = {
 };
 
 export function AdminBlogManager({ initialPosts }: AdminBlogManagerProps) {
+  const router = useRouter();
   const [posts, setPosts] = useState<BlogPostDTO[]>(initialPosts);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -138,6 +140,7 @@ export function AdminBlogManager({ initialPosts }: AdminBlogManagerProps) {
         setPosts((prev) => [saved, ...prev]);
       }
       setModalOpen(false);
+      router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save post.");
     } finally {
@@ -151,6 +154,7 @@ export function AdminBlogManager({ initialPosts }: AdminBlogManagerProps) {
       const res = await fetch(`/api/admin/blogs/${id}`, { method: "DELETE" });
       if (res.ok) {
         setPosts((prev) => prev.filter((p) => p.id !== id));
+        router.refresh();
       }
     } finally {
       setBusyId(null);
